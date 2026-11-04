@@ -1,0 +1,4 @@
+# фиктивные значения, не секреты
+tokenKinds:
+  - kind: decoy-alpha
+  - kind: decoy-beta

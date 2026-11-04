@@ -77,4 +77,43 @@ final class SpecTooLargeException extends RuntimeException
             $previous,
         );
     }
+
+    public static function forAliasExpansion(int $limit, int $actual, int $code = 0, ?Throwable $previous = null): self
+    {
+        return new self(
+            sprintf(
+                'YAML anchor bomb detected: alias chain expansion too large (actual: %d, cap: %d)',
+                $actual,
+                $limit,
+            ),
+            $code,
+            $previous,
+        );
+    }
+
+    public static function forInlineDepth(int $limit, int $actual, int $code = 0, ?Throwable $previous = null): self
+    {
+        return new self(
+            sprintf(
+                'YAML inline flow nesting too deep (actual: %d, cap: %d)',
+                $actual,
+                $limit,
+            ),
+            $code,
+            $previous,
+        );
+    }
+
+    public static function forFlowIndicatorCount(int $limit, int $actual, int $code = 0, ?Throwable $previous = null): self
+    {
+        return new self(
+            sprintf(
+                'YAML flow bomb detected: too many flow indicators (actual: %d, cap: %d)',
+                $actual,
+                $limit,
+            ),
+            $code,
+            $previous,
+        );
+    }
 }

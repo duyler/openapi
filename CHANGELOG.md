@@ -5,6 +5,66 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0]
+
+Security release: audit findings S1-S6 (epic spec-security-hardening).
+
+### Security
+
+1. CVE-2026-109413: the locked `symfony/yaml` dependency is updated to >= 8.1.6 (the composer
+   constraint `^7.0 || ^8.0` is unchanged); `composer audit --locked` runs as a blocking CI step.
+2. Untrusted YAML is pre-scanned before `Yaml::parse`: a context-free budget of
+   `MAX_FLOW_INDICATORS = 20000` flow indicators (`[`/`{` characters) per document, an inline
+   flow nesting deeper than `MAX_INLINE_DEPTH = 512`, or an alias chain expansion above
+   `MAX_ALIAS_EXPANSION = 1_000_000` raises `SpecTooLargeException` before parsing, at all three
+   parsing points (spec load, registered documents and external file resolution). The indicator
+   budget is counted state-free over the raw document and closes whole classes of scanner
+   state-confusion bypasses; the expansion cap bounds the maximum alias-chain product, and total
+   alias fan-out is additionally bounded by the YAML parser's own global alias limit (128 aliases
+   per collection), so the layers cover both deep chains and wide collections.
+3. Confinement now covers `$dynamicRef` and `$recursiveRef`: an external target referenced through
+   these keywords without a configured allowed root raises `BuilderException` at build time
+   (previously the build succeeded silently and resolution happened at runtime).
+4. The builtin file fallback is fail-closed: without `externalRefAllowedRoot` the resolver denies
+   the reference with `ExternalRefSecurityException` before any filesystem access (previously it
+   read the file, so existing and missing files were distinguishable).
+5. Enum and `const` values from external documents are masked in validation error messages
+   (message, params and suggestion) by default, closing an exfiltration channel through error
+   output; `pattern` constraints from external documents remain visible in error messages.
+6. `format: uri-template` literals and variable names are matched as whole runs in single
+   possessive PCRE passes (linear instead of per-character validation of literals and dot-separated
+   variable names, byte mode without UTF-8 matching overhead); an expression longer than 8192 bytes
+   or a literal longer than 8192 bytes raises `InvalidFormatException`.
+7. `patternProperties` backtracking exhaustion raises `InvalidPatternException` — the same contract
+   as the `pattern` keyword — instead of leaking `PregRuntimeException`.
+
+### Breaking Changes
+
+1. A spec or registered document referencing an external target through `$dynamicRef`/
+   `$recursiveRef` without a configured allowed root fails the build with `BuilderException`.
+   Migrate with `withExternalRefAllowedRoot(...)`, register the referenced document via
+   `withDocument(...)`, or inject a custom resolver with `withExternalRefResolver()`.
+2. The builtin file fallback without an allowed root raises `ExternalRefSecurityException` instead
+   of reading the file (migration as in item 1). With a root configured, missing files now raise
+   `External ref path resolution failed` instead of `External ref file not found`.
+3. Enum and `const` masking for external documents is enabled by default. Opt out with
+   `OpenApiValidatorBuilder::withUnmaskedExternalEnumValues()`.
+4. Registered YAML documents are parsed under the untrusted-YAML guards: registering a
+   guard-violating document via `withDocument(...)` fails immediately with
+   `DocumentParseException` (wrapping the `SpecTooLargeException`) at registration time, before
+   `build()`; a guard violation discovered by the confinement re-scan of registered documents
+   raises `SpecTooLargeException` from `build()` (previously registered documents were parsed
+   without guards and invalid YAML was swallowed as an empty parse).
+5. Caps are constants, not options: `MAX_FLOW_INDICATORS = 20_000`, `MAX_INLINE_DEPTH = 512` and
+   `MAX_ALIAS_EXPANSION = 1_000_000` (public aliases on the YAML parser), `MAX_LITERAL_LENGTH =
+   8192` and `MAX_EXPRESSION_LENGTH = 8192` (internal to the uri-template validator).
+6. `patternProperties` reports backtracking exhaustion as `InvalidPatternException` instead of
+   `PregRuntimeException`.
+7. The version bump invalidates every cached document and confinement verdict (the cache
+   fingerprint includes the package version): entries cached by 0.11.0 miss once after the upgrade
+   and are rebuilt — a one-time warm-up with no user action, and a stale `Clean` verdict computed
+   by 0.11.0 can no longer suppress the new `$dynamicRef`/`$recursiveRef` detection.
+
 ## [0.11.0]
 
 Canonical-correctness release: audit findings B1, M1-M6, m2, m3, m4 and m8.

@@ -6,6 +6,9 @@ namespace Duyler\OpenApi\Validator\Schema;
 
 use Duyler\OpenApi\Schema\Model\Schema;
 use Duyler\OpenApi\Schema\Parser\ExternalSchemaBuilder;
+use Duyler\OpenApi\Schema\Parser\Internal\UntrustedYamlGuard;
+use Duyler\OpenApi\Schema\Parser\YamlParser;
+use Duyler\OpenApi\Validator\PregExecutor;
 use Duyler\OpenApi\Validator\Schema\Exception\ExternalRefSecurityException;
 use Duyler\OpenApi\Validator\Schema\Exception\ExternalRefTooLargeException;
 use Psr\Log\LoggerInterface;
@@ -63,12 +66,21 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
 
     private const int JSON_DECODE_MAX_DEPTH = 512;
 
+    private readonly UntrustedYamlGuard $yamlGuard;
+
     public function __construct(
         private ?string $allowedRoot = null,
         private ExternalSchemaBuilder $schemaBuilder = new ExternalSchemaBuilder(),
         private int $maxBytes = self::DEFAULT_MAX_REF_BYTES,
         private LoggerInterface $logger = new NullLogger(),
-    ) {}
+        ?PregExecutor $pregExecutor = null,
+    ) {
+        $this->yamlGuard = new UntrustedYamlGuard(
+            $maxBytes,
+            YamlParser::DEFAULT_MAX_SPEC_DEPTH,
+            $pregExecutor ?? new PregExecutor(),
+        );
+    }
 
     #[Override]
     public function resolve(string $ref): Schema
@@ -89,8 +101,8 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
         }
 
         [$filePath, $pointer] = $this->splitFilePathAndPointer($ref);
+        $this->assertPathWithinAllowedRoot($filePath);
         $absolutePath = $this->resolveFilePath($filePath);
-        $this->assertPathWithinAllowedRoot($absolutePath);
 
         $contents = $this->readFileWithLimit($absolutePath);
 
@@ -238,10 +250,20 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
         return $filePath;
     }
 
+    /**
+     * Without an allowedRoot, `resolve()` has no right to perform a single filesystem operation:
+     * the only answer is an undifferentiated denial. The ordering invariant — the gate strictly
+     * before `resolveFilePath`/`realpath`/`fopen` — closes the filesystem oracle; moving the check
+     * into or after `resolveFilePath` would silently restore distinguishable not-found, extension
+     * and segment errors, and the invariant is not visible from call-site signatures.
+     */
     private function assertPathWithinAllowedRoot(string $filePath): void
     {
         if (null === $this->allowedRoot || '' === $this->allowedRoot) {
-            return;
+            throw new ExternalRefSecurityException(
+                basename($filePath),
+                'External ref denied: builtin file resolver requires withExternalRefAllowedRoot(...)',
+            );
         }
 
         $realRoot = realpath($this->allowedRoot);
@@ -285,7 +307,7 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
 
         $fileData = match ($extension) {
             'json' => json_decode($contents, true, self::JSON_DECODE_MAX_DEPTH, JSON_THROW_ON_ERROR),
-            'yaml', 'yml' => Yaml::parse($contents, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE),
+            'yaml', 'yml' => $this->parseYamlContents($contents),
             default => throw new RuntimeException(sprintf('Unsupported file extension: %s', $extension)),
         };
 
@@ -298,6 +320,24 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
         }
 
         return $fileData;
+    }
+
+    /**
+     * Double-limit invariant: `assertSize` here is strictly dominated by `readFileWithLimit` (the
+     * same `$maxBytes`) and exists as defense-in-depth for future parse call sites that bypass the
+     * reader. Change `readFileWithLimit ↔ assertSize` together — otherwise the guard becomes
+     * either dead or divergent from the read limit (the Infection-surviving equivalent mutant
+     * documents this).
+     */
+    private function parseYamlContents(string $contents): mixed
+    {
+        $this->yamlGuard->assertSize($contents);
+
+        $this->yamlGuard->assertInlineDepth($contents);
+
+        $this->yamlGuard->assertNoAnchorBomb($contents);
+
+        return Yaml::parse($contents, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
     }
 
     /**

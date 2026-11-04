@@ -142,6 +142,45 @@ final class ConstErrorTest extends TestCase
     }
 
     #[Test]
+    public function masked_error_hides_expected_value_from_message_params_and_suggestion(): void
+    {
+        $exception = new ConstError(
+            expected: 'SUPER_SECRET_CONST_VALUE_9x9',
+            actual: 'different-value',
+            dataPath: '/field',
+            schemaPath: '/properties/field',
+            maskExpectedValue: true,
+        );
+
+        self::assertSame(
+            'Value ""different-value"" does not match the const value defined in the external schema document at /field',
+            $exception->message(),
+        );
+        self::assertSame(['actual' => 'different-value'], $exception->params());
+        self::assertSame(
+            'Use the const value defined in the external schema document',
+            $exception->suggestion(),
+        );
+        self::assertStringNotContainsString('SUPER_SECRET_CONST_VALUE_9x9', $exception->message());
+        self::assertStringNotContainsString('SUPER_SECRET_CONST_VALUE_9x9', $exception->suggestion());
+    }
+
+    #[Test]
+    public function unmasked_branch_keeps_expected_value_in_all_channels(): void
+    {
+        $exception = new ConstError(
+            expected: 'SUPER_SECRET_CONST_VALUE_9x9',
+            actual: 'different-value',
+            dataPath: '/field',
+            schemaPath: '/properties/field',
+        );
+
+        self::assertStringContainsString('SUPER_SECRET_CONST_VALUE_9x9', $exception->message());
+        self::assertStringContainsString('SUPER_SECRET_CONST_VALUE_9x9', $exception->suggestion());
+        self::assertSame('SUPER_SECRET_CONST_VALUE_9x9', $exception->params()['expected']);
+    }
+
+    #[Test]
     public function handles_json_encode_failure_for_expected(): void
     {
         $resource = fopen('php://memory', 'r');

@@ -32,6 +32,7 @@ final readonly class ConstValidator extends AbstractSchemaValidator implements K
                 actual: $data,
                 dataPath: $dataPath,
                 schemaPath: '/const',
+                maskExpectedValue: $this->dependencies->maskExternalEnumValues && $schema->isExternal,
             );
         }
     }

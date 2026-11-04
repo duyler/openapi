@@ -33,5 +33,6 @@ final readonly class ValidatorOptions
         public readonly FormatAssertionMode $formatAssertionMode = FormatAssertionMode::Assertion,
         public readonly bool $lenientResponses = false,
         public readonly ?SecuritySchemeHandlerRegistry $securitySchemeHandlers = null,
+        public readonly bool $maskExternalEnumValues = true,
     ) {}
 }

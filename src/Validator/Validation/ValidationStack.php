@@ -89,6 +89,7 @@ final readonly class ValidationStack
         public readonly FormatAssertionMode $formatAssertionMode = FormatAssertionMode::Assertion,
         public readonly bool $lenientResponses = false,
         public readonly ?SecuritySchemeHandlerRegistry $securitySchemeHandlers = null,
+        public readonly bool $maskExternalEnumValues = true,
     ) {
         $this->validatorConfiguration = new ValidatorConfiguration(
             coercion: $this->coercion,
@@ -120,6 +121,7 @@ final readonly class ValidationStack
             $this->contentAssertionsEnabled,
             customKeywordValidators: $this->keywordValidators,
             formatAssertionMode: $this->formatAssertionMode,
+            maskExternalEnumValues: $this->maskExternalEnumValues,
         );
 
         $this->schemaValidatorDependencies = new SchemaValidatorDependencies(
@@ -146,6 +148,7 @@ final readonly class ValidationStack
             maxDecodedContentBytes: $this->maxJsonBodyBytes,
             customKeywordValidators: $this->keywordValidators,
             formatAssertionMode: $this->formatAssertionMode,
+            maskExternalEnumValues: $this->maskExternalEnumValues,
         );
 
         $this->schemaValidatorWithContext = $this->schemaValidatorDependencies->rootSchemaValidator(
@@ -195,6 +198,7 @@ final readonly class ValidationStack
             formatAssertionMode: $options->formatAssertionMode,
             lenientResponses: $options->lenientResponses,
             securitySchemeHandlers: $options->securitySchemeHandlers,
+            maskExternalEnumValues: $options->maskExternalEnumValues,
         );
     }
 

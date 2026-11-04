@@ -181,6 +181,11 @@ final readonly class OpenApiValidatorBuilder
         return $this->with(new BuilderConfig(decisiveDiscriminator: true));
     }
 
+    public function withUnmaskedExternalEnumValues(): self
+    {
+        return $this->with(new BuilderConfig(maskExternalEnumValues: false));
+    }
+
     public function withAllowedUnknownKeywords(string ...$keywords): self
     {
         if ([] === $keywords) {
@@ -565,6 +570,7 @@ final readonly class OpenApiValidatorBuilder
                     formatAssertionMode: $formatAssertionMode,
                     lenientResponses: $lenientResponses,
                     securitySchemeHandlers: $securitySchemeHandlers,
+                    maskExternalEnumValues: $this->config->maskExternalEnumValues ?? true,
                 ),
                 bodyLimits: new BodyLimits(
                     maxJsonBodyBytes: $maxJsonBodyBytes,

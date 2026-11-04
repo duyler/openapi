@@ -74,6 +74,86 @@ final class UriTemplateValidatorTest extends TestCase
     }
 
     #[Test]
+    public function uri_template_validator_accepts_literal_after_expression(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->validator->validate('{var}' . str_repeat('b', 100));
+    }
+
+    #[Test]
+    public function uri_template_validator_rejects_literal_exceeding_maximum_length(): void
+    {
+        $this->expectException(InvalidFormatException::class);
+        $this->expectExceptionMessage('URI template literal exceeds maximum length (8192)');
+        $this->validator->validate(str_repeat('a', 160_000));
+    }
+
+    public static function literalCapBoundaryProvider(): array
+    {
+        return [
+            '8191 bytes literal is valid' => [str_repeat('a', 8191), true],
+            '8192 bytes literal is valid' => [str_repeat('a', 8192), true],
+            '8193 bytes literal is invalid' => [str_repeat('a', 8193), false],
+            '4096 two-byte unicode characters are valid (8192 bytes)' => [str_repeat("\u{00A0}", 4096), true],
+            '4097 two-byte unicode characters are invalid (8194 bytes)' => [str_repeat("\u{00A0}", 4097), false],
+        ];
+    }
+
+    public static function expressionCapBoundaryProvider(): array
+    {
+        return [
+            '8191 inner bytes expression is valid' => [8191, true],
+            '8192 inner bytes expression is valid' => [8192, true],
+            '8193 inner bytes expression is invalid' => [8193, false],
+        ];
+    }
+
+    #[DataProvider('expressionCapBoundaryProvider')]
+    #[Test]
+    public function expression_cap_is_enforced_on_inner_bytes(int $innerBytes, bool $expectedValid): void
+    {
+        $template = '{' . str_repeat('a', $innerBytes) . '}';
+
+        if (true === $expectedValid) {
+            $this->validator->validate($template);
+
+            $this->expectNotToPerformAssertions();
+
+            return;
+        }
+
+        $this->expectException(InvalidFormatException::class);
+        $this->expectExceptionMessage('URI template expression exceeds maximum length (8192)');
+
+        $this->validator->validate($template);
+    }
+
+    #[DataProvider('literalCapBoundaryProvider')]
+    #[Test]
+    public function literal_cap_is_enforced_in_bytes(string $value, bool $expectedValid): void
+    {
+        if (true === $expectedValid) {
+            $this->validator->validate($value);
+
+            $this->expectNotToPerformAssertions();
+
+            return;
+        }
+
+        $this->expectException(InvalidFormatException::class);
+        $this->expectExceptionMessage('URI template literal exceeds maximum length (8192)');
+
+        $this->validator->validate($value);
+    }
+
+    #[Test]
+    public function uri_template_validator_accepts_multibyte_literal(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->validator->validate('https://example.com/' . "\u{00E9}\u{0431}\u{1F600}" . '/{id}');
+    }
+
+    #[Test]
     public function uri_template_validator_format_name_is_correct(): void
     {
         $exception = null;

@@ -7,11 +7,14 @@ namespace Duyler\OpenApi\Validator\SchemaValidator;
 use Duyler\OpenApi\Schema\Model\Schema;
 use Duyler\OpenApi\Validator\Error\Internal\ValidationContextInit;
 use Duyler\OpenApi\Validator\Error\ValidationContext;
+use Duyler\OpenApi\Validator\Exception\InvalidPatternException;
+use Duyler\OpenApi\Validator\Exception\PregRuntimeException;
 use Duyler\OpenApi\Validator\Schema\JsonShape;
 use Override;
 
 use function array_keys;
 use function is_string;
+use function sprintf;
 
 final readonly class PatternPropertiesValidator extends AbstractSchemaValidator implements KeywordApplicable
 {
@@ -88,7 +91,16 @@ final readonly class PatternPropertiesValidator extends AbstractSchemaValidator 
                     continue;
                 }
 
-                if (1 !== $pregExecutor->match($normalizedPattern, $propertyName)) {
+                try {
+                    $matched = 1 === $pregExecutor->match($normalizedPattern, $propertyName);
+                } catch (PregRuntimeException $exception) {
+                    throw new InvalidPatternException(
+                        pattern: $pattern,
+                        reason: sprintf('Pattern property validation failed: %s', $exception->getMessage()),
+                    );
+                }
+
+                if (false === $matched) {
                     continue;
                 }
 

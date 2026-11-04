@@ -6,6 +6,7 @@ namespace Duyler\OpenApi\Test\Unit\Validator\Schema;
 
 use Duyler\OpenApi\Schema\Model\Schema;
 use Duyler\OpenApi\Test\Support\FixtureLocator;
+use Duyler\OpenApi\Validator\Exception\SpecTooLargeException;
 use Duyler\OpenApi\Validator\Schema\Exception\ExternalRefSecurityException;
 use Duyler\OpenApi\Validator\Schema\Exception\ExternalRefTooLargeException;
 use Duyler\OpenApi\Validator\Schema\FileExternalRefResolver;
@@ -21,6 +22,7 @@ use Throwable;
 use function fclose;
 use function file_put_contents;
 use function fopen;
+use function implode;
 use function is_dir;
 use function is_link;
 use function mkdir;
@@ -51,10 +53,62 @@ final class FileExternalRefResolverTest extends TestCase
         $this->fixtureRoot = FixtureLocator::path('external-ref');
     }
 
+    #[DataProvider('fictitiousPathsWithoutAllowedRoot')]
+    #[Test]
+    public function resolve_without_allowed_root_denied_before_filesystem_access(string $fictitiousPath): void
+    {
+        $resolver = new FileExternalRefResolver();
+
+        try {
+            $resolver->resolve($fictitiousPath);
+            $this->fail('Default resolver without allowedRoot must be denied fail-closed.');
+        } catch (ExternalRefSecurityException $e) {
+            $this->assertSame(
+                'External ref denied: builtin file resolver requires withExternalRefAllowedRoot(...)',
+                $e->getMessage(),
+                'Fail-closed denial must happen before any file operation (a read attempt would '
+                . 'produce "External ref file not found" instead).',
+            );
+            $this->assertStringNotContainsString($fictitiousPath, $e->getMessage());
+        }
+    }
+
+    /**
+     * @return array<non-empty-string, array{non-empty-string}>
+     */
+    public static function fictitiousPathsWithoutAllowedRoot(): array
+    {
+        return [
+            'missing_yaml_path' => ['/nonexistent/fail-closed-' . uniqid(more_entropy: true) . '.yaml'],
+            'passwd_path' => ['/etc/passwd'],
+        ];
+    }
+
+    #[Test]
+    public function empty_string_allowed_root_is_denied_fail_closed(): void
+    {
+        $resolver = new FileExternalRefResolver(allowedRoot: '');
+
+        $this->expectException(ExternalRefSecurityException::class);
+        $this->expectExceptionMessage('External ref denied: builtin file resolver requires withExternalRefAllowedRoot(...)');
+
+        $resolver->resolve(FixtureLocator::path('external-ref/components/user.yaml'));
+    }
+
+    #[Test]
+    public function resolve_with_allowed_root_reads_file_after_fail_closed_gate(): void
+    {
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
+
+        $schema = $resolver->resolve($this->fixtureRoot . '/components/user.yaml#/UserSchema');
+
+        $this->assertSame('object', $schema->type);
+    }
+
     #[Test]
     public function resolves_relative_yaml_ref_with_pointer(): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
 
         $schema = $resolver->resolve($this->fixtureRoot . '/components/user.yaml#/UserSchema');
 
@@ -67,7 +121,7 @@ final class FileExternalRefResolverTest extends TestCase
     #[Test]
     public function resolves_relative_yaml_ref_without_pointer_returns_whole_document_as_schema(): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
 
         $schema = $resolver->resolve($this->fixtureRoot . '/components/user.yaml');
 
@@ -77,7 +131,7 @@ final class FileExternalRefResolverTest extends TestCase
     #[Test]
     public function resolves_file_scheme_ref_with_pointer(): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
 
         $schema = $resolver->resolve('file://' . $this->fixtureRoot . '/components/user.yaml#/UserSchema');
 
@@ -94,7 +148,7 @@ final class FileExternalRefResolverTest extends TestCase
         ], JSON_THROW_ON_ERROR));
 
         try {
-            $resolver = new FileExternalRefResolver();
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir());
 
             $schema = $resolver->resolve($tempFile . '#/UserSchema');
 
@@ -118,12 +172,74 @@ final class FileExternalRefResolverTest extends TestCase
         ], JSON_THROW_ON_ERROR));
 
         try {
-            $resolver = new FileExternalRefResolver();
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir());
 
             $schema = $resolver->resolve($tempFile . '#/paths/~1user');
 
             $this->assertSame('object', $schema->type);
             $this->assertSame('UserPath', $schema->title);
+        } finally {
+            if (file_exists($tempFile)) {
+                unlink($tempFile);
+            }
+        }
+    }
+
+    #[Test]
+    public function resolve_yml_extension_uses_yaml_parser(): void
+    {
+        $tempFile = $this->tempYamlFile('yml');
+        file_put_contents($tempFile, "UserSchema:\n  type: object\n  title: FromYml\n");
+
+        try {
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir());
+
+            $schema = $resolver->resolve($tempFile . '#/UserSchema');
+
+            $this->assertSame('object', $schema->type);
+            $this->assertSame('FromYml', $schema->title);
+        } finally {
+            if (file_exists($tempFile)) {
+                unlink($tempFile);
+            }
+        }
+    }
+
+    #[Test]
+    public function resolve_yaml_file_with_deep_inline_nesting_fails_guard_before_parsing(): void
+    {
+        $contents = 'payload: ' . str_repeat('[', 600) . str_repeat(']', 600) . "\nUserSchema:\n  type: object\n";
+        $tempFile = $this->tempYamlFile('yaml');
+        file_put_contents($tempFile, $contents);
+
+        try {
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir());
+
+            $this->expectException(SpecTooLargeException::class);
+            $this->expectExceptionMessage('YAML inline flow nesting too deep (actual: 600, cap: 512)');
+
+            $resolver->resolve($tempFile . '#/UserSchema');
+        } finally {
+            if (file_exists($tempFile)) {
+                unlink($tempFile);
+            }
+        }
+    }
+
+    #[Test]
+    public function resolve_yaml_file_with_alias_chain_bomb_fails_guard_before_parsing(): void
+    {
+        $contents = $this->buildBranchingChain(8, 10);
+        $tempFile = $this->tempYamlFile('yaml');
+        file_put_contents($tempFile, $contents);
+
+        try {
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir());
+
+            $this->expectException(SpecTooLargeException::class);
+            $this->expectExceptionMessage('YAML anchor bomb detected: alias chain expansion too large (actual: 10000000, cap: 1000000)');
+
+            $resolver->resolve($tempFile . '#/UserSchema');
         } finally {
             if (file_exists($tempFile)) {
                 unlink($tempFile);
@@ -205,7 +321,7 @@ final class FileExternalRefResolverTest extends TestCase
     #[Test]
     public function file_scheme_allowed_by_whitelist(): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
 
         $schema = $resolver->resolve('file://' . $this->fixtureRoot . '/components/order.yaml#/OrderSchema');
 
@@ -215,7 +331,7 @@ final class FileExternalRefResolverTest extends TestCase
     #[Test]
     public function relative_path_allowed_by_whitelist(): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
 
         $schema = $resolver->resolve($this->fixtureRoot . '/components/user.yaml#/UserSchema');
 
@@ -349,12 +465,12 @@ final class FileExternalRefResolverTest extends TestCase
     }
 
     #[Test]
-    public function throws_on_missing_file(): void
+    public function throws_on_missing_file_under_allowed_root(): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('External ref file not found');
+        $this->expectException(ExternalRefSecurityException::class);
+        $this->expectExceptionMessage('External ref path resolution failed');
 
         $resolver->resolve('/nonexistent/path/to/missing-file.yaml');
     }
@@ -366,7 +482,7 @@ final class FileExternalRefResolverTest extends TestCase
         file_put_contents($tempFile, 'plain text content');
 
         try {
-            $resolver = new FileExternalRefResolver();
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir());
 
             $this->expectException(RuntimeException::class);
             $this->expectExceptionMessage('Unsupported file extension: txt');
@@ -382,7 +498,7 @@ final class FileExternalRefResolverTest extends TestCase
     #[Test]
     public function throws_on_missing_json_pointer_segment(): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('External ref JSON Pointer segment not found');
@@ -391,12 +507,12 @@ final class FileExternalRefResolverTest extends TestCase
     }
 
     #[Test]
-    public function throws_on_empty_file_path(): void
+    public function empty_ref_denied_fail_closed_before_path_resolution(): void
     {
         $resolver = new FileExternalRefResolver();
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('empty file path');
+        $this->expectException(ExternalRefSecurityException::class);
+        $this->expectExceptionMessage('External ref denied: builtin file resolver requires withExternalRefAllowedRoot(...)');
 
         $resolver->resolve('');
     }
@@ -415,7 +531,7 @@ final class FileExternalRefResolverTest extends TestCase
     #[Test]
     public function throws_when_pointer_target_is_not_a_schema_object(): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('External ref target is not a schema object');
@@ -430,7 +546,7 @@ final class FileExternalRefResolverTest extends TestCase
         file_put_contents($tempFile, json_encode('plain-string-scalar', JSON_THROW_ON_ERROR));
 
         try {
-            $resolver = new FileExternalRefResolver();
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir());
 
             $this->expectException(RuntimeException::class);
             $this->expectExceptionMessage('External ref file does not contain a mapping');
@@ -446,7 +562,7 @@ final class FileExternalRefResolverTest extends TestCase
     #[Test]
     public function schema_returned_is_well_formed_with_required_and_format(): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot);
 
         $schema = $resolver->resolve($this->fixtureRoot . '/components/user.yaml#/UserSchema');
 
@@ -511,7 +627,7 @@ final class FileExternalRefResolverTest extends TestCase
         file_put_contents($tempFile, $payload);
 
         try {
-            $resolver = new FileExternalRefResolver(maxBytes: $maxBytes);
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir(), maxBytes: $maxBytes);
 
             $this->expectException(ExternalRefTooLargeException::class);
 
@@ -541,7 +657,7 @@ final class FileExternalRefResolverTest extends TestCase
         file_put_contents($tempFile, $payload);
 
         try {
-            $resolver = new FileExternalRefResolver(maxBytes: $maxBytes);
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir(), maxBytes: $maxBytes);
 
             $schema = $resolver->resolve($tempFile);
 
@@ -557,7 +673,7 @@ final class FileExternalRefResolverTest extends TestCase
     #[Test]
     public function special_file_rejected_as_not_regular_file(string $specialPath): void
     {
-        $resolver = new FileExternalRefResolver();
+        $resolver = new FileExternalRefResolver(allowedRoot: '/dev');
 
         $this->expectException(ExternalRefSecurityException::class);
         $this->expectExceptionMessage('External ref is not a regular file');
@@ -583,7 +699,7 @@ final class FileExternalRefResolverTest extends TestCase
         file_put_contents($tempFile, 'not a yaml or json payload');
 
         try {
-            $resolver = new FileExternalRefResolver();
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir());
 
             $this->expectException(RuntimeException::class);
             $this->expectExceptionMessage('Unsupported file extension: txt');
@@ -610,7 +726,7 @@ final class FileExternalRefResolverTest extends TestCase
         );
 
         try {
-            $resolver = new FileExternalRefResolver(maxBytes: 512);
+            $resolver = new FileExternalRefResolver(allowedRoot: $outsideDir, maxBytes: 512);
 
             $this->expectException(ExternalRefTooLargeException::class);
 
@@ -701,7 +817,7 @@ final class FileExternalRefResolverTest extends TestCase
         file_put_contents($tempFile, json_encode('plain-string-scalar', JSON_THROW_ON_ERROR));
 
         try {
-            $resolver = new FileExternalRefResolver();
+            $resolver = new FileExternalRefResolver(allowedRoot: sys_get_temp_dir());
 
             try {
                 $resolver->resolve($tempFile);
@@ -719,24 +835,44 @@ final class FileExternalRefResolverTest extends TestCase
     }
 
     #[Test]
-    public function verbose_logger_receives_absolute_path_for_missing_file(): void
+    public function verbose_logger_receives_absolute_path_for_unresolvable_path(): void
     {
         $spy = new SpyLogger();
-        $resolver = new FileExternalRefResolver(logger: $spy);
+        $resolver = new FileExternalRefResolver(allowedRoot: $this->fixtureRoot, logger: $spy);
 
         try {
             $resolver->resolve('/var/lib/does-not-exist.yaml');
-            $this->fail('Expected RuntimeException was not thrown');
-        } catch (RuntimeException $e) {
-            $this->assertSame('External ref file not found', $e->getMessage());
+            $this->fail('Expected ExternalRefSecurityException was not thrown');
+        } catch (ExternalRefSecurityException $e) {
+            $this->assertSame('External ref path resolution failed', $e->getMessage());
+            $this->assertStringNotContainsString('/var/lib/does-not-exist.yaml', $e->getMessage());
 
             $this->assertCount(1, $spy->records);
             $record = $spy->records[0];
             $this->assertSame('debug', $record['level']);
-            $this->assertSame('Failed to open external ref file', $record['message']);
+            $this->assertSame('External ref path resolution failed', $record['message']);
             $this->assertArrayHasKey('path', $record['context']);
             $this->assertSame('/var/lib/does-not-exist.yaml', $record['context']['path']);
         }
+    }
+
+    private function tempYamlFile(string $extension): string
+    {
+        return sys_get_temp_dir() . '/extref_guard_' . uniqid(more_entropy: true) . '.' . $extension;
+    }
+
+    private function buildBranchingChain(int $levels, int $weight): string
+    {
+        $lines = ['openapi: 3.1.0', 'info: {title: b, version: 1.0.0}', 'paths: {}'];
+        for ($i = 1; $i < $levels; ++$i) {
+            $lines[] = "l{$i}: &a{$i}";
+            for ($j = 0; $j < $weight; ++$j) {
+                $lines[] = '  p' . $j . ': *a' . ($i + 1);
+            }
+        }
+        $lines[] = 'l' . $levels . ': &a' . $levels . ' leaf';
+
+        return implode("\n", $lines) . "\n";
     }
 }
 

@@ -135,6 +135,7 @@ final readonly class SchemaSiblingMerger
             vocabulary: $resolved->vocabulary,
             defs: $resolved->defs,
             extras: $this->scalarMerger->mergeMixedMap($resolved->extras, $sibling->extras),
+            isExternal: $resolved->isExternal,
         );
     }
 

@@ -707,4 +707,27 @@ YAML;
         $this->assertArrayHasKey('Schema0', $document->components->schemas);
         $this->assertArrayHasKey('Schema29', $document->components->schemas);
     }
+
+    #[Test]
+    public function parse_yaml_exceeding_inline_depth_throws_before_yaml_decode(): void
+    {
+        $yaml = "openapi: 3.1.0\ninfo:\n  title: deep\n  version: 1.0.0\npaths: {}\nx-bomb: "
+            . str_repeat('[', 1000) . str_repeat(']', 1000) . "\n";
+
+        $this->expectException(SpecTooLargeException::class);
+        $this->expectExceptionMessage('YAML inline flow nesting too deep (actual: 1000, cap: 512)');
+
+        $this->parser->parse($yaml);
+    }
+
+    #[Test]
+    public function parse_yaml_with_moderate_inline_flow_depth_accepted(): void
+    {
+        $yaml = "openapi: 3.0.3\ninfo:\n  title: Flow ok\n  version: 1.0.0\npaths: {}\nx-flow: "
+            . str_repeat('[', 90) . '1' . str_repeat(']', 90) . "\n";
+
+        $document = $this->parser->parse($yaml);
+
+        $this->assertSame('3.0.3', $document->openapi);
+    }
 }

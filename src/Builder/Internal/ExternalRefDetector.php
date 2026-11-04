@@ -6,9 +6,12 @@ namespace Duyler\OpenApi\Builder\Internal;
 
 use Duyler\OpenApi\Builder\Dto\BuilderConfig;
 use Duyler\OpenApi\Builder\Exception\BuilderException;
+use Duyler\OpenApi\Schema\Parser\Internal\UntrustedYamlGuard;
 use Duyler\OpenApi\Schema\Parser\YamlParser;
 use Duyler\OpenApi\Validator\Error\ValidationContext;
 use Duyler\OpenApi\Validator\JsonDepthLimit;
+use Duyler\OpenApi\Validator\PregExecutor;
+use Duyler\OpenApi\Validator\Schema\FileExternalRefResolver;
 use Duyler\OpenApi\Validator\Schema\Internal\UriResolver;
 use JsonException;
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -31,12 +34,21 @@ final readonly class ExternalRefDetector
 {
     public const string CONFINEMENT_KEY_SUFFIX = '_confinement';
 
+    /**
+     * `$ref` stays first for byte-compatible legacy messages. "External" means is_string without a
+     * `#`-prefix — internal `$dynamicRef: '#anchor'` must not trigger the detector.
+     */
+    private const array REF_KEYS = ['$ref', '$dynamicRef', '$recursiveRef'];
+
     private readonly UriResolver $uriResolver;
+
+    private readonly PregExecutor $pregExecutor;
 
     public function __construct(
         private BuilderConfig $config,
     ) {
         $this->uriResolver = new UriResolver();
+        $this->pregExecutor = new PregExecutor();
     }
 
     public function assertConfinement(): void
@@ -99,11 +111,13 @@ final readonly class ExternalRefDetector
 
         if (null !== $externalRef) {
             throw new BuilderException(sprintf(
-                'Registered document "%s" contains external $ref "%s" but externalRefAllowedRoot is not set. '
+                'Registered document "%s" contains external %s "%s" but externalRefAllowedRoot is not set. '
                 . 'Call withExternalRefAllowedRoot($path), register the referenced document via withDocument(), '
-                . 'or remove the external $ref from the registered document.',
+                . 'or remove the external %s from the registered document.',
                 $retrievalUri,
-                $externalRef,
+                $externalRef['key'],
+                $externalRef['ref'],
+                $externalRef['key'],
             ));
         }
     }
@@ -128,10 +142,12 @@ final readonly class ExternalRefDetector
 
         if (null !== $externalRef) {
             throw new BuilderException(sprintf(
-                'Spec contains external $ref "%s" but externalRefAllowedRoot is not set. '
+                'Spec contains external %s "%s" but externalRefAllowedRoot is not set. '
                 . 'Call withExternalRefAllowedRoot($path) after fromYamlString/fromJsonString, '
-                . 'or remove the external $ref from the spec.',
-                $externalRef,
+                . 'or remove the external %s from the spec.',
+                $externalRef['key'],
+                $externalRef['ref'],
+                $externalRef['key'],
             ));
         }
     }
@@ -139,22 +155,23 @@ final readonly class ExternalRefDetector
     /**
      * @param array<array-key, mixed> $data
      * @param list<string> $baseUris
+     * @return array{key: string, ref: string}|null
      */
-    private function detect(array $data, int $depth, int $maxDepth, array $baseUris): ?string
+    private function detect(array $data, int $depth, int $maxDepth, array $baseUris): ?array
     {
         if ($depth > $maxDepth) {
             return null;
         }
 
         $directRef = $this->extractExternalRef($data);
-        if (null !== $directRef && false === $this->isRepositoryResolvable($directRef, $baseUris)) {
+        if (null !== $directRef && false === $this->isRepositoryResolvable($directRef['ref'], $baseUris)) {
             return $directRef;
         }
 
         if (array_key_exists('discriminator', $data) && is_array($data['discriminator'])) {
             $discriminatorRef = $this->extractDiscriminatorExternalRef($data['discriminator']);
             if (null !== $discriminatorRef && false === $this->isRepositoryResolvable($discriminatorRef, $baseUris)) {
-                return $discriminatorRef;
+                return ['key' => '$ref', 'ref' => $discriminatorRef];
             }
         }
 
@@ -201,28 +218,23 @@ final readonly class ExternalRefDetector
         return false;
     }
 
-    /** @return array<array-key, mixed> */
-    private function parseRegisteredContentAsArray(string $retrievalUri, string $content): array
-    {
-        return 'yaml' === SpecParserFactory::documentSpecType($retrievalUri)
-            ? $this->parseYamlContentAsArray($content)
-            : $this->parseJsonContentAsArray($content);
-    }
-
     /**
      * @param array<array-key, mixed> $data
+     * @return array{key: string, ref: string}|null
      */
-    private function extractExternalRef(array $data): ?string
+    private function extractExternalRef(array $data): ?array
     {
-        if (!array_key_exists('$ref', $data)) {
-            return null;
-        }
+        foreach (self::REF_KEYS as $refKey) {
+            if (!array_key_exists($refKey, $data)) {
+                continue;
+            }
 
-        /** @var mixed $ref */
-        $ref = $data['$ref'];
+            /** @var mixed $ref */
+            $ref = $data[$refKey];
 
-        if ($this->isExternalRefString($ref)) {
-            return $ref;
+            if ($this->isExternalRefString($ref)) {
+                return ['key' => $refKey, 'ref' => $ref];
+            }
         }
 
         return null;
@@ -270,10 +282,13 @@ final readonly class ExternalRefDetector
             return $this->parseJsonContentAsArray($content);
         }
 
-        return $this->parseYamlContentAsArray(
-            $content,
-            $this->config->maxSpecSizeBytes ?? YamlParser::DEFAULT_MAX_SPEC_BYTES,
-        );
+        $maxBytes = $this->config->maxSpecSizeBytes ?? YamlParser::DEFAULT_MAX_SPEC_BYTES;
+
+        if (strlen($content) > $maxBytes) {
+            return [];
+        }
+
+        return $this->parseYamlContentAsArray($content, $maxBytes);
     }
 
     /** @return array<array-key, mixed> */
@@ -293,14 +308,34 @@ final readonly class ExternalRefDetector
         return is_array($data) ? $data : [];
     }
 
+    private function parseRegisteredContentAsArray(string $retrievalUri, string $content): array
+    {
+        return 'yaml' === SpecParserFactory::documentSpecType($retrievalUri)
+            ? $this->parseYamlContentAsArray(
+                $content,
+                $this->config->externalRefMaxBytes ?? FileExternalRefResolver::DEFAULT_MAX_REF_BYTES,
+            )
+            : $this->parseJsonContentAsArray($content);
+    }
+
     /**
+     * Fail-closed contract: guard exceptions of registered documents propagate out and are never
+     * swallowed into `ParseException → []`; `[]` is allowed only for invalid YAML and for the
+     * spec-path size shortcut (the real reject happens in `SpecLoader::load()` under the same
+     * guard). A silent clean verdict on an unvalidatable confinement input would be cached as
+     * Clean.
+     *
      * @return array<array-key, mixed>
      */
-    private function parseYamlContentAsArray(string $content, ?int $specSizeLimit = null): array
+    private function parseYamlContentAsArray(string $content, int $maxBytes): array
     {
-        if (null !== $specSizeLimit && strlen($content) > $specSizeLimit) {
-            return [];
-        }
+        $guard = new UntrustedYamlGuard($maxBytes, YamlParser::DEFAULT_MAX_SPEC_DEPTH, $this->pregExecutor);
+
+        $guard->assertSize($content);
+
+        $guard->assertInlineDepth($content);
+
+        $guard->assertNoAnchorBomb($content);
 
         try {
             /** @var mixed $data */
