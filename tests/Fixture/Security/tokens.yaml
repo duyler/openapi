@@ -1,0 +1,9 @@
+tokenKind:
+  type: string
+  enum:
+    - 'ghp_PROD_SECRET_TOKEN_A1'
+    - 'ghp_PROD_SECRET_TOKEN_B2'
+    - 'ghp_PROD_SECRET_TOKEN_C3'
+tokenCheck:
+  type: string
+  const: 'SUPER_SECRET_CONST_VALUE_9x9'

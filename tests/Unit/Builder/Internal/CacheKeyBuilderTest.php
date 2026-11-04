@@ -42,7 +42,7 @@ paths: {}
 YAML;
 
     private const string DEFAULT_FINGERPRINT
-        = 'packageVersion=0.11.0|maxSpecDepth=100|maxSpecSizeBytes=1048576|externalRefAllowedRoot=|externalRefMaxBytes=10485760|documentRepository=';
+        = 'packageVersion=0.12.0|maxSpecDepth=100|maxSpecSizeBytes=1048576|externalRefAllowedRoot=|externalRefMaxBytes=10485760|documentRepository=';
 
     #[Test]
     public function for_string_returns_content_prefix_with_sha256_hash(): void
@@ -233,7 +233,7 @@ YAML;
     #[Test]
     public function package_info_version_is_pinned_to_current_release_in_root_namespace(): void
     {
-        self::assertSame('0.11.0', PackageInfo::VERSION);
+        self::assertSame('0.12.0', PackageInfo::VERSION);
         self::assertSame('Duyler\OpenApi', new ReflectionClass(PackageInfo::class)->getNamespaceName());
     }
 
@@ -295,7 +295,7 @@ YAML;
     public function build_fingerprint_includes_package_version_and_all_five_config_components(): void
     {
         $fingerprint
-            = 'packageVersion=0.11.0|maxSpecDepth=100|maxSpecSizeBytes=1048576|externalRefAllowedRoot=|externalRefMaxBytes=10485760|documentRepository=';
+            = 'packageVersion=0.12.0|maxSpecDepth=100|maxSpecSizeBytes=1048576|externalRefAllowedRoot=|externalRefMaxBytes=10485760|documentRepository=';
 
         $key = $this->defaultBuilder()->forString(self::MINIMAL_YAML);
         $expected = CacheKeyBuilder::CONTENT_PREFIX

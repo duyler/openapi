@@ -59,6 +59,7 @@ final readonly class EnumValidator extends AbstractSchemaValidator implements Ke
             actual: $data,
             dataPath: $this->getDataPath($context),
             schemaPath: '/enum',
+            maskAllowedValues: $this->dependencies->maskExternalEnumValues && $schema->isExternal,
         );
     }
 }

@@ -110,6 +110,13 @@ final readonly class Schema implements JsonSerializable
         public ?array $vocabulary = null,
         public ?array $defs = null,
         public ?array $extras = null,
+        /**
+         * Runtime provenance label (the schema comes from an external document), NOT part of JSON
+         * Schema: never add it to `SchemaFieldMetadata::fields()` (wire) or to `fromConstraintGroups`;
+         * every new copy-method of `Schema` must carry the flag — a missed copy point is an
+         * enum-masking hole.
+         */
+        public bool $isExternal = false,
     ) {}
 
     /**
@@ -258,6 +265,7 @@ final readonly class Schema implements JsonSerializable
             vocabulary: $this->vocabulary,
             defs: $this->defs,
             extras: $this->extras,
+            isExternal: $this->isExternal,
         );
     }
 
@@ -332,6 +340,7 @@ final readonly class Schema implements JsonSerializable
             vocabulary: $this->vocabulary,
             defs: $this->defs,
             extras: $this->extras,
+            isExternal: $this->isExternal,
         );
     }
 

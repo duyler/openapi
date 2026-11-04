@@ -34,6 +34,7 @@ final readonly class SchemaFromArrayConverter
         private CompositionSchemaKeywordParser $compositionParser = new CompositionSchemaKeywordParser(),
         private ResourceSchemaKeywordParser $resourceParser = new ResourceSchemaKeywordParser(),
         private ExtrasSchemaKeywordParser $extrasParser = new ExtrasSchemaKeywordParser(),
+        private bool $markExternal = false,
     ) {
         $profile = $dialectProfile ?? DialectProfile::forOpenApi31();
         $this->scalarParser = new ScalarSchemaKeywordParser($documentVersion, $deprecationLogger, $profile);
@@ -60,6 +61,7 @@ final readonly class SchemaFromArrayConverter
             ...$this->resourceParser->build($data, $recurse),
             xml: $xml,
             extras: $extras,
+            isExternal: $this->markExternal,
         );
     }
 

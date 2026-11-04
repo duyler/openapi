@@ -35,6 +35,7 @@ final readonly class StatelessValidatorRegistry
         int $maxDecodedContentBytes = ValidatorConfiguration::DEFAULT_MAX_JSON_BODY_BYTES,
         ?KeywordValidatorRegistry $customKeywordValidators = null,
         FormatAssertionMode $formatAssertionMode = FormatAssertionMode::Assertion,
+        bool $maskExternalEnumValues = true,
     ) {
         $dependencies = new SchemaValidatorDependencies(
             pool: $pool,
@@ -50,6 +51,7 @@ final readonly class StatelessValidatorRegistry
             maxDecodedContentBytes: $maxDecodedContentBytes,
             customKeywordValidators: $customKeywordValidators,
             formatAssertionMode: $formatAssertionMode,
+            maskExternalEnumValues: $maskExternalEnumValues,
         );
 
         $this->validators = $dependencies->createStatelessList();

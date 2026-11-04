@@ -9,7 +9,12 @@ use Duyler\OpenApi\Builder\Exception\BuilderException;
 use Duyler\OpenApi\Builder\Internal\ExternalRefDetector;
 use Duyler\OpenApi\Cache\ConfinementVerdict;
 use Duyler\OpenApi\Cache\SchemaCache;
+use Duyler\OpenApi\Schema\OpenApiDocument;
+use Duyler\OpenApi\Schema\Model\InfoObject;
+use Duyler\OpenApi\Schema\Parser\DocumentRepository;
+use Duyler\OpenApi\Schema\SchemaParserInterface;
 use Duyler\OpenApi\Test\Support\Psr6ArrayCacheStub;
+use Duyler\OpenApi\Validator\Exception\SpecTooLargeException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -234,6 +239,121 @@ YAML;
         } catch (BuilderException $e) {
             self::assertStringContainsString('file:///etc/passwd', $e->getMessage());
         }
+    }
+
+    #[Test]
+    public function assert_confinement_fail_closed_on_dynamic_ref_file_scheme(): void
+    {
+        $yaml = <<<'YAML'
+openapi: 3.1.0
+info:
+  title: external dynamicRef
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    A:
+      $dynamicRef: 'file:///etc/passwd'
+YAML;
+
+        $detector = new ExternalRefDetector(new BuilderConfig(
+            specContent: $yaml,
+            specType: 'yaml',
+        ));
+
+        try {
+            $detector->assertConfinement();
+            self::fail('External $dynamicRef without allowedRoot must throw BuilderException (fail-closed).');
+        } catch (BuilderException $e) {
+            self::assertSame(
+                'Spec contains external $dynamicRef "file:///etc/passwd" but externalRefAllowedRoot is not set. '
+                . 'Call withExternalRefAllowedRoot($path) after fromYamlString/fromJsonString, '
+                . 'or remove the external $dynamicRef from the spec.',
+                $e->getMessage(),
+            );
+        }
+    }
+
+    #[Test]
+    public function assert_confinement_fail_closed_on_recursive_ref_schemeless_absolute_path(): void
+    {
+        $yaml = <<<'YAML'
+openapi: 3.1.0
+info:
+  title: external recursiveRef
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    A:
+      $recursiveRef: '/etc/passwd'
+YAML;
+
+        $detector = new ExternalRefDetector(new BuilderConfig(
+            specContent: $yaml,
+            specType: 'yaml',
+        ));
+
+        try {
+            $detector->assertConfinement();
+            self::fail('External $recursiveRef without allowedRoot must throw BuilderException (fail-closed).');
+        } catch (BuilderException $e) {
+            self::assertSame(
+                'Spec contains external $recursiveRef "/etc/passwd" but externalRefAllowedRoot is not set. '
+                . 'Call withExternalRefAllowedRoot($path) after fromYamlString/fromJsonString, '
+                . 'or remove the external $recursiveRef from the spec.',
+                $e->getMessage(),
+            );
+        }
+    }
+
+    #[Test]
+    public function assert_confinement_spec_message_for_plain_ref_is_byte_identical(): void
+    {
+        $detector = new ExternalRefDetector(new BuilderConfig(
+            specContent: self::GUILTY_YAML,
+            specType: 'yaml',
+        ));
+
+        try {
+            $detector->assertConfinement();
+            self::fail('External $ref without allowedRoot must throw BuilderException (fail-closed).');
+        } catch (BuilderException $e) {
+            self::assertSame(
+                'Spec contains external $ref "file:///etc/passwd" but externalRefAllowedRoot is not set. '
+                . 'Call withExternalRefAllowedRoot($path) after fromYamlString/fromJsonString, '
+                . 'or remove the external $ref from the spec.',
+                $e->getMessage(),
+            );
+        }
+    }
+
+    #[Test]
+    public function assert_confinement_detects_dynamic_ref_nested_in_extras(): void
+    {
+        $yaml = <<<'YAML'
+openapi: 3.1.0
+info:
+  title: legacy dynamicRef in extras
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    A:
+      x-legacy-container:
+        nested:
+          $dynamicRef: 'file:///etc/passwd'
+YAML;
+
+        $detector = new ExternalRefDetector(new BuilderConfig(
+            specContent: $yaml,
+            specType: 'yaml',
+        ));
+
+        $this->expectException(BuilderException::class);
+        $this->expectExceptionMessage('Spec contains external $dynamicRef "file:///etc/passwd"');
+
+        $detector->assertConfinement();
     }
 
     #[Test]
@@ -680,6 +800,168 @@ YAML;
 
         self::assertSame(0, $pool->readCount, 'File-loaded spec must not read from the pool.');
         self::assertSame(0, $pool->writeCount, 'File-loaded spec must not write to the pool.');
+    }
+
+    #[Test]
+    public function assert_confinement_internal_dynamic_and_recursive_refs_do_not_trigger(): void
+    {
+        $yaml = <<<'YAML'
+openapi: 3.1.0
+info:
+  title: internal dynamic refs only
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Foo:
+      type: object
+    Bar:
+      $dynamicRef: '#/components/schemas/Foo'
+    Baz:
+      $recursiveRef: '#myAnchor'
+YAML;
+
+        $detector = new ExternalRefDetector(new BuilderConfig(
+            specContent: $yaml,
+            specType: 'yaml',
+        ));
+
+        $detector->assertConfinement();
+
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
+    public function assert_confinement_dynamic_ref_to_registered_document_passes(): void
+    {
+        $repository = DocumentRepository::empty()->withDocument(
+            'urn:inner:doc',
+            '{"Foo": {"type": "object"}}',
+            $this->acceptingParserStub(),
+        );
+
+        $yaml = <<<'YAML'
+openapi: 3.1.0
+info:
+  title: dynamicRef resolves via repository
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    A:
+      $dynamicRef: 'urn:inner:doc'
+YAML;
+
+        $detector = new ExternalRefDetector(new BuilderConfig(
+            specContent: $yaml,
+            specType: 'yaml',
+            documentRepository: $repository,
+        ));
+
+        $detector->assertConfinement();
+
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
+    public function assert_confinement_fail_closed_on_registered_json_document_with_external_dynamic_ref(): void
+    {
+        $repository = DocumentRepository::empty()->withDocument(
+            'urn:inner:doc',
+            '{"A": {"$dynamicRef": "file:///etc/passwd"}}',
+            $this->acceptingParserStub(),
+        );
+
+        $detector = new ExternalRefDetector(new BuilderConfig(documentRepository: $repository));
+
+        try {
+            $detector->assertConfinement();
+            self::fail('Registered document with external $dynamicRef must throw BuilderException (fail-closed).');
+        } catch (BuilderException $e) {
+            self::assertSame(
+                'Registered document "urn:inner:doc" contains external $dynamicRef "file:///etc/passwd" '
+                . 'but externalRefAllowedRoot is not set. '
+                . 'Call withExternalRefAllowedRoot($path), register the referenced document via withDocument(), '
+                . 'or remove the external $dynamicRef from the registered document.',
+                $e->getMessage(),
+            );
+        }
+    }
+
+    #[Test]
+    public function assert_confinement_fail_closed_on_registered_yaml_document_with_external_recursive_ref(): void
+    {
+        $repository = DocumentRepository::empty()->withDocument(
+            'https://documents.example.com/inner.yaml',
+            <<<'YAML'
+A:
+  $recursiveRef: 'file:///etc/passwd'
+YAML,
+            $this->acceptingParserStub(),
+        );
+
+        $detector = new ExternalRefDetector(new BuilderConfig(documentRepository: $repository));
+
+        $this->expectException(BuilderException::class);
+        $this->expectExceptionMessage(
+            'Registered document "https://documents.example.com/inner.yaml" '
+            . 'contains external $recursiveRef "file:///etc/passwd"',
+        );
+
+        $detector->assertConfinement();
+    }
+
+    #[Test]
+    public function assert_confinement_fail_closed_on_registered_yaml_document_violating_inline_depth_guard(): void
+    {
+        $bomb = "openapi: 3.1.0\ninfo:\n  title: bomb\n  version: 1.0.0\npaths: {}\nx-bomb: "
+            . str_repeat('[', 600) . str_repeat(']', 600) . "\n";
+
+        $repository = DocumentRepository::empty()->withDocument(
+            'https://documents.example.com/bomb.yaml',
+            $bomb,
+            $this->acceptingParserStub(),
+        );
+
+        $detector = new ExternalRefDetector(new BuilderConfig(documentRepository: $repository));
+
+        $this->expectException(SpecTooLargeException::class);
+        $this->expectExceptionMessage('YAML inline flow nesting too deep (actual: 600, cap: 512)');
+
+        $detector->assertConfinement();
+    }
+
+    #[Test]
+    public function registered_yaml_document_respects_configured_external_ref_max_bytes(): void
+    {
+        $document = "openapi: 3.1.0\ninfo:\n  title: registered document size limit\n  version: 1.0.0\npaths: {}\n"
+            . 'x-note: ' . str_repeat('a', 300) . "\n";
+
+        $repository = DocumentRepository::empty()->withDocument(
+            'https://documents.example.com/large.yaml',
+            $document,
+            $this->acceptingParserStub(),
+        );
+
+        $detector = new ExternalRefDetector(new BuilderConfig(
+            documentRepository: $repository,
+            externalRefMaxBytes: 200,
+        ));
+
+        $this->expectException(SpecTooLargeException::class);
+        $this->expectExceptionMessage('Spec payload of 397 bytes exceeds the configured maximum of 200 bytes');
+
+        $detector->assertConfinement();
+    }
+
+    private function acceptingParserStub(): SchemaParserInterface
+    {
+        return new class implements SchemaParserInterface {
+            public function parse(string $content): OpenApiDocument
+            {
+                return new OpenApiDocument('3.1.0', new InfoObject('registered stub', '1.0.0'));
+            }
+        };
     }
 
     private function cleanSpecYaml(string $title): string

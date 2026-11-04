@@ -12,7 +12,7 @@ final class ExternalSchemaBuilder extends OpenApiBuilder
 {
     public function buildSchemaFromData(mixed $data): Schema
     {
-        return $this->context->schemaBuilder->buildSchema($data);
+        return $this->context->schemaBuilder->buildSchema($data, markExternal: true);
     }
 
     #[Override]

@@ -13,6 +13,7 @@ final class ConstError extends AbstractValidationError
         mixed $actual,
         string $dataPath,
         string $schemaPath,
+        bool $maskExpectedValue = false,
     ) {
         $expectedJson = json_encode($expected);
         $actualJson = json_encode($actual);
@@ -23,6 +24,23 @@ final class ConstError extends AbstractValidationError
 
         if (false === $actualJson) {
             $actualJson = 'null';
+        }
+
+        if ($maskExpectedValue) {
+            parent::__construct(
+                message: sprintf(
+                    'Value "%s" does not match the const value defined in the external schema document at %s',
+                    $actualJson,
+                    $dataPath,
+                ),
+                keyword: 'const',
+                dataPath: $dataPath,
+                schemaPath: $schemaPath,
+                params: ['actual' => $actual],
+                suggestion: 'Use the const value defined in the external schema document',
+            );
+
+            return;
         }
 
         $message = sprintf('Value "%s" does not match const value "%s" at %s', $actualJson, $expectedJson, $dataPath);

@@ -11,13 +11,13 @@ use Duyler\OpenApi\Schema\Model\Discriminator;
 use Duyler\OpenApi\Schema\Model\InfoObject;
 use Duyler\OpenApi\Schema\Model\Schema;
 use Duyler\OpenApi\Schema\OpenApiDocument;
+use Duyler\OpenApi\Validator\Schema\Exception\ExternalRefSecurityException;
 use Duyler\OpenApi\Validator\Schema\Exception\UnresolvableRefException;
 use Duyler\OpenApi\Validator\Schema\ExternalRefResolverInterface;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Duyler\OpenApi\Validator\Exception\RefResolutionException;
 use Duyler\OpenApi\Validator\Exception\SchemaDepthExceededException;
-use RuntimeException;
 
 /**
  * @internal
@@ -1486,31 +1486,45 @@ final class RefResolverTest extends TestCase
     }
 
     #[Test]
-    public function throw_error_for_relative_external_ref_with_missing_file(): void
+    public function throw_error_for_relative_external_ref_without_allowed_root(): void
     {
         $document = new OpenApiDocument(
             "3.1.0",
             new InfoObject("Test API", "1.0.0"),
         );
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('External ref file not found');
-
-        $this->resolver->resolve("./relative/path.json", $document);
+        try {
+            $this->resolver->resolve("./relative/path.json", $document);
+            $this->fail('External ref without allowedRoot must be denied fail-closed.');
+        } catch (UnresolvableRefException $e) {
+            $this->assertStringContainsString('External ref not resolved', $e->getMessage());
+            $this->assertInstanceOf(
+                ExternalRefSecurityException::class,
+                $e->getPrevious(),
+                'Fail-closed builtin denial must surface as ExternalRefSecurityException cause.',
+            );
+        }
     }
 
     #[Test]
-    public function throw_error_for_absolute_path_external_ref_with_missing_file(): void
+    public function throw_error_for_absolute_path_external_ref_without_allowed_root(): void
     {
         $document = new OpenApiDocument(
             "3.1.0",
             new InfoObject("Test API", "1.0.0"),
         );
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('External ref file not found');
-
-        $this->resolver->resolve("/absolute/path.json", $document);
+        try {
+            $this->resolver->resolve("/absolute/path.json", $document);
+            $this->fail('External ref without allowedRoot must be denied fail-closed.');
+        } catch (UnresolvableRefException $e) {
+            $this->assertStringContainsString('External ref not resolved', $e->getMessage());
+            $this->assertInstanceOf(
+                ExternalRefSecurityException::class,
+                $e->getPrevious(),
+                'Fail-closed builtin denial must surface as ExternalRefSecurityException cause.',
+            );
+        }
     }
 
     #[Test]

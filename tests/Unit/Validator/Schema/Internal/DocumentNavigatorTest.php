@@ -21,7 +21,6 @@ use Duyler\OpenApi\Validator\Schema\RefResolver;
 use Closure;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use WeakMap;
 
 /**
@@ -496,8 +495,8 @@ final class DocumentNavigatorTest extends TestCase
             registryProvider: $this->registrySpy($document)->closure(),
         );
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('External ref has empty file path');
+        $this->expectException(UnresolvableRefException::class);
+        $this->expectExceptionMessage('External ref not resolved');
 
         $navigator->resolveRef('', $document, [], new WeakMap());
     }

@@ -187,4 +187,70 @@ final class EnumErrorTest extends TestCase
 
         fclose($resource);
     }
+
+    #[Test]
+    public function masked_message_uses_allowed_count_and_external_notice(): void
+    {
+        $exception = new EnumError(
+            allowedValues: ['red', 'green', 'blue'],
+            actual: 'yellow',
+            dataPath: '/color',
+            schemaPath: '/properties/color',
+            maskAllowedValues: true,
+        );
+
+        $expectedMessage = 'Value ""yellow"" is not in 3 allowed values (values from an external document are hidden) at /color';
+        self::assertSame($expectedMessage, $exception->message());
+    }
+
+    #[Test]
+    public function masked_params_replace_allowed_list_with_count_and_keep_actual(): void
+    {
+        $exception = new EnumError(
+            allowedValues: ['red', 'green', 'blue'],
+            actual: 'yellow',
+            dataPath: '/color',
+            schemaPath: '/properties/color',
+            maskAllowedValues: true,
+        );
+
+        $params = $exception->params();
+
+        self::assertSame(3, $params['allowed']);
+        self::assertSame('yellow', $params['actual']);
+    }
+
+    #[Test]
+    public function masked_suggestion_does_not_contain_values(): void
+    {
+        $exception = new EnumError(
+            allowedValues: ['red', 'green', 'blue'],
+            actual: 'yellow',
+            dataPath: '/color',
+            schemaPath: '/properties/color',
+            maskAllowedValues: true,
+        );
+
+        self::assertSame(
+            'Use one of the allowed values defined in the external schema document',
+            $exception->suggestion(),
+        );
+    }
+
+    #[Test]
+    public function explicit_unmasked_flag_keeps_full_message_format(): void
+    {
+        $exception = new EnumError(
+            allowedValues: ['red', 'green', 'blue'],
+            actual: 'yellow',
+            dataPath: '/color',
+            schemaPath: '/properties/color',
+            maskAllowedValues: false,
+        );
+
+        $expectedMessage = 'Value ""yellow"" is not in allowed values: ["red","green","blue"] at /color';
+        self::assertSame($expectedMessage, $exception->message());
+        self::assertSame(['red', 'green', 'blue'], $exception->params()['allowed']);
+        self::assertSame('Use one of the allowed values: red, green, blue', $exception->suggestion());
+    }
 }

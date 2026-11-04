@@ -16,13 +16,14 @@ final readonly class SchemaBuilder
 {
     public function __construct(private OpenApiBuildContext $context) {}
 
-    public function buildSchema(mixed $data): Schema
+    public function buildSchema(mixed $data, bool $markExternal = false): Schema
     {
         if (is_bool($data) || is_array($data)) {
             return new SchemaFromArrayConverter(
                 $this->context->documentVersion,
                 $this->context->deprecationLogger,
                 $this->context->dialectProfile,
+                markExternal: $markExternal,
             )->fromArray($data);
         }
 

@@ -6,5 +6,5 @@ namespace Duyler\OpenApi;
 
 final readonly class PackageInfo
 {
-    public const string VERSION = '0.11.0';
+    public const string VERSION = '0.12.0';
 }
