@@ -59,7 +59,7 @@ final readonly class UntrustedYamlGuard
      * leaked unclosed bracket and quote-state switching on apostrophes may only undercount — reaching
      * the 512 cap requires a genuine anomaly; depth carries across lines (legitimate multi-line flow).
      * A context-free flow-indicator budget is counted over the raw content first, so brackets hidden
-     * from the stateful pass are still rejected before `Yaml::parse`. A bare bracket count produces
+     * from the stateful pass are still rejected before parsing. A bare bracket count produces
      * false rejects on legitimate specs and was explicitly rejected as an alternative.
      */
     public function assertInlineDepth(string $content): void

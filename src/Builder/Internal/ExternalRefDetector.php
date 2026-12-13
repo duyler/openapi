@@ -7,15 +7,15 @@ namespace Duyler\OpenApi\Builder\Internal;
 use Duyler\OpenApi\Builder\Dto\BuilderConfig;
 use Duyler\OpenApi\Builder\Exception\BuilderException;
 use Duyler\OpenApi\Schema\Parser\Internal\UntrustedYamlGuard;
+use Duyler\OpenApi\Schema\Parser\Internal\UntrustedYamlParser;
 use Duyler\OpenApi\Schema\Parser\YamlParser;
 use Duyler\OpenApi\Validator\Error\ValidationContext;
 use Duyler\OpenApi\Validator\JsonDepthLimit;
 use Duyler\OpenApi\Validator\PregExecutor;
 use Duyler\OpenApi\Validator\Schema\FileExternalRefResolver;
 use Duyler\OpenApi\Validator\Schema\Internal\UriResolver;
+use Duyler\Yaml\Exception\YamlException;
 use JsonException;
-use Symfony\Component\Yaml\Exception\ParseException;
-use Symfony\Component\Yaml\Yaml;
 
 use function array_key_exists;
 use function is_array;
@@ -320,7 +320,7 @@ final readonly class ExternalRefDetector
 
     /**
      * Fail-closed contract: guard exceptions of registered documents propagate out and are never
-     * swallowed into `ParseException → []`; `[]` is allowed only for invalid YAML and for the
+     * swallowed into `YamlException → []`; `[]` is allowed only for invalid YAML and for the
      * spec-path size shortcut (the real reject happens in `SpecLoader::load()` under the same
      * guard). A silent clean verdict on an unvalidatable confinement input would be cached as
      * Clean.
@@ -339,8 +339,8 @@ final readonly class ExternalRefDetector
 
         try {
             /** @var mixed $data */
-            $data = Yaml::parse($content, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
-        } catch (ParseException) {
+            $data = new UntrustedYamlParser()->parse($content);
+        } catch (YamlException) {
             return [];
         }
 
