@@ -44,9 +44,7 @@ final readonly class SecurityValidator
             try {
                 $errors = $this->validateRequirement($request, $requirementAlternatives, $securitySchemes);
             } catch (UnsupportedSecuritySchemeException $e) {
-                if (null === $unsupportedException) {
-                    $unsupportedException = $e;
-                }
+                $unsupportedException ??= $e;
 
                 continue;
             }

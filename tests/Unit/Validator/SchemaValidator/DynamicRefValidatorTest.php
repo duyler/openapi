@@ -130,7 +130,7 @@ final class DynamicRefValidatorTest extends TestCase
             #[Override]
             public function validate(mixed $data, Schema $schema, ?ValidationContext $context = null): void
             {
-                $scope = null === $context ? [] : $context->dynamicScope();
+                $scope = $context?->dynamicScope() ?? [];
 
                 $this->observations[] = [
                     'id' => $schema->id,

@@ -106,9 +106,7 @@ final readonly class PatternPropertiesValidator extends AbstractSchemaValidator 
 
                 $propertySchema = $patternProperties[$pattern];
 
-                if (null === $context) {
-                    $context = ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $nullableAsType));
-                }
+                $context ??= ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $nullableAsType));
 
                 $context->enterBreadcrumb($propertyName);
 

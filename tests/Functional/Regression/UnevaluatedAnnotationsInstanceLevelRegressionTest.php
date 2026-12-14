@@ -96,7 +96,7 @@ YAML;
 
         self::assertNull(
             $caught,
-            sprintf('Instance must be VALID against %s, got: %s', $schemaRef, null === $caught ? '' : $caught->getMessage()),
+            sprintf('Instance must be VALID against %s, got: %s', $schemaRef, $caught?->getMessage() ?? ''),
         );
     }
 

@@ -131,9 +131,7 @@ final readonly class MultipartStreamSplitter
             }
         }
 
-        if (null === $boundary) {
-            $boundary = MultipartBodyParser::boundaryFromBody($buffer);
-        }
+        $boundary ??= MultipartBodyParser::boundaryFromBody($buffer);
 
         if (null === $boundary) {
             return $bytes;

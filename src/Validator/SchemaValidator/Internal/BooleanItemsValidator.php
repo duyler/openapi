@@ -36,7 +36,7 @@ final class BooleanItemsValidator
             return;
         }
 
-        $dataPath = null === $context ? '/' : $context->breadcrumbs->currentPath();
+        $dataPath = $context?->breadcrumbs->currentPath() ?? '/';
         $errors = [];
         $dataCount = count($data);
 

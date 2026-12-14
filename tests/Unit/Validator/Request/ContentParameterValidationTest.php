@@ -52,7 +52,7 @@ final class ContentParameterValidationTest extends TestCase
         if ('valid' === $expectation) {
             self::assertNull(
                 $caught,
-                sprintf('%s content parameter must validate successfully, got: %s', $location, null === $caught ? '' : $caught->getMessage()),
+                sprintf('%s content parameter must validate successfully, got: %s', $location, $caught?->getMessage() ?? ''),
             );
 
             return;

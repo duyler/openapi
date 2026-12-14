@@ -172,9 +172,7 @@ final readonly class AdditionalPropertiesValidator extends AbstractSchemaValidat
             $value = $data[$key];
             $keyString = (string) $key;
 
-            if (null === $context) {
-                $context = ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $nullableAsType));
-            }
+            $context ??= ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $nullableAsType));
 
             $context->enterBreadcrumb($keyString);
 

@@ -33,9 +33,7 @@ final class StatelessValidatorDispatcher implements SchemaValidatorInterface
     #[Override]
     public function validate(mixed $data, Schema $schema, ?ValidationContext $context = null): void
     {
-        if (null === $context) {
-            $context = ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool));
-        }
+        $context ??= ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool));
 
         $context->incrementDepth();
 

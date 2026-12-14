@@ -17,6 +17,6 @@ final class DynamicScopeSpyValidator implements SchemaValidatorInterface
     #[Override]
     public function validate(mixed $data, Schema $schema, ?ValidationContext $context = null): void
     {
-        $this->observedScopes[] = null === $context ? [] : $context->dynamicScope();
+        $this->observedScopes[] = $context?->dynamicScope() ?? [];
     }
 }

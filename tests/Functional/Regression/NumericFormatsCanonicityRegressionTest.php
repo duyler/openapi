@@ -51,7 +51,7 @@ YAML;
             $caught,
             'Audit probe: integer float 3e9 exceeds int32 range — must be a range error, not a silent pass.',
         );
-        self::assertStringContainsString('Integer out of int32 range', null === $caught ? '' : $caught->getMessage());
+        self::assertStringContainsString('Integer out of int32 range', $caught?->getMessage() ?? '');
     }
 
     #[Test]
