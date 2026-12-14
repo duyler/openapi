@@ -6,6 +6,10 @@ tests:
 test-structure:
 	docker-compose run --rm php sh bin/test-structure.sh
 
+.PHONY: suite-update
+suite-update:
+	docker-compose run --rm php sh bin/fetch-json-schema-suite.sh $(COMMIT)
+
 .PHONY: infection
 infection:
 	docker-compose run --rm php php -d memory_limit=512M vendor/bin/infection
