@@ -11,10 +11,6 @@ use function is_array;
 final readonly class JsonShape
 {
     /**
-     * Returns the property map when the instance behaves as a JSON object,
-     * null otherwise. A plain empty PHP array is treated as an object
-     * because decoded production data loses the JSON distinction.
-     *
      * @return array<array-key, mixed>|null
      */
     public static function objectValues(mixed $data): ?array
@@ -35,10 +31,6 @@ final readonly class JsonShape
     }
 
     /**
-     * Returns the item list when the instance behaves as a JSON array,
-     * null otherwise. A plain empty PHP array is treated as an array
-     * because decoded production data loses the JSON distinction.
-     *
      * @return list<mixed>|null
      */
     public static function arrayValues(mixed $data): ?array

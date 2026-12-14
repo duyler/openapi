@@ -7,11 +7,6 @@ namespace Duyler\OpenApi\Validator\Schema;
 use function array_is_list;
 use function assert;
 
-/**
- * Canonical representation of a JSON container whose PHP array shape
- * would be ambiguous: an empty object, an empty array, or an object
- * with sequential integer-like property names.
- */
 final readonly class JsonContainer
 {
     /**

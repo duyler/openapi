@@ -40,16 +40,6 @@ use Duyler\OpenApi\Validator\SchemaValidator\UnevaluatedPropertiesValidator;
 
 use function spl_object_id;
 
-/**
- * Immutable registry of schema keyword validators keyed by keyword name.
- *
- * Insertion order is dispatch order. Replacing a keyword keeps the position of
- * its slot; a keyword that is not registered yet is appended to the end, after
- * the built-in set (including the unevaluated* validators). Built-in
- * validators serving several keywords are registered under each keyword they
- * serve; all() de-duplicates them by instance, keeping the position of the
- * first keyword slot, so each built-in validator runs exactly once.
- */
 final readonly class KeywordValidatorRegistry
 {
     /**

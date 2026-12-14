@@ -19,17 +19,6 @@ use Duyler\OpenApi\Validator\Security\Internal\OpenIdConnectHandler;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
-/**
- * Immutable ordered registry of security scheme handlers.
- *
- * The registry has no key slot: a handler claims schemes through its supports()
- * method, and findSupporting() returns the first handler in list order (prepended handlers first)
- * whose supports() returns true. with() prepends a handler ahead of the current
- * list, so a user handler registered over the built-in set wins the lookup over
- * it. withBase() merges a user registry with a base registry keeping the user
- * handlers ahead of the base ones, which is the ordered-list counterpart of the
- * keyed registries where the user entry wins over the base entry.
- */
 final readonly class SecuritySchemeHandlerRegistry
 {
     /**

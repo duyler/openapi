@@ -253,13 +253,6 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
         return $filePath;
     }
 
-    /**
-     * Without an allowedRoot, `resolve()` has no right to perform a single filesystem operation:
-     * the only answer is an undifferentiated denial. The ordering invariant — the gate strictly
-     * before `resolveFilePath`/`realpath`/`fopen` — closes the filesystem oracle; moving the check
-     * into or after `resolveFilePath` would silently restore distinguishable not-found, extension
-     * and segment errors, and the invariant is not visible from call-site signatures.
-     */
     private function assertPathWithinAllowedRoot(string $filePath): void
     {
         if (null === $this->allowedRoot || '' === $this->allowedRoot) {
@@ -325,13 +318,6 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
         return $fileData;
     }
 
-    /**
-     * Double-limit invariant: `assertSize` here is strictly dominated by `readFileWithLimit` (the
-     * same `$maxBytes`) and exists as defense-in-depth for future parse call sites that bypass the
-     * reader. Change `readFileWithLimit ↔ assertSize` together — otherwise the guard becomes
-     * either dead or divergent from the read limit (the Infection-surviving equivalent mutant
-     * documents this).
-     */
     private function parseYamlContents(string $contents): mixed
     {
         $this->yamlGuard->assertSize($contents);

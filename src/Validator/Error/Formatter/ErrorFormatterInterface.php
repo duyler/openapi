@@ -16,11 +16,5 @@ interface ErrorFormatterInterface
      */
     public function formatMultiple(array $errors): string;
 
-    /**
-     * Format a ValidationException's errors into a single string.
-     *
-     * This is the canonical way to format validation errors without
-     * holding a reference to the validator.
-     */
     public function formatException(ValidationException $exception): string;
 }

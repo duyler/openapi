@@ -70,10 +70,7 @@ final class SchemaValidatorDependencies
     private ?KeywordValidatorRegistry $keywordValidators = null;
 
     /**
-     * @param KeywordValidatorRegistry|null $customKeywordValidators user-registered keyword validators as passed by the
-     *                                                              builder, kept unmerged on this instance; the
-     *                                                              memoized `keywordValidators` cache merges them
-     *                                                              with the built-in set once per instance
+     * @param KeywordValidatorRegistry|null $customKeywordValidators
      */
     public function __construct(
         public readonly ValidatorPool $pool,
