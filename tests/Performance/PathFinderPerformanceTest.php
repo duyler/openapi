@@ -208,7 +208,7 @@ final class PathFinderPerformanceTest extends TestCase
         for ($i = 0; $i < 50; $i++) {
             $requestPath = sprintf('/v1/resource%d/123', $i % 100);
             $match = $matcher->matchPath($requestPath);
-            $matchedPath = null !== $match ? $match->strippedPath : $requestPath;
+            $matchedPath = $match->strippedPath ?? $requestPath;
             $finder->findOperation($matchedPath, 'GET');
         }
 
@@ -279,7 +279,7 @@ YAML;
         for ($i = 0; $i < 50; $i++) {
             $requestPath = sprintf('/v1/resource%d/123', $i % 50);
             $match = $matcher->matchPath($requestPath);
-            $matchedPath = null !== $match ? $match->strippedPath : $requestPath;
+            $matchedPath = $match->strippedPath ?? $requestPath;
             $finder->findOperation($matchedPath, 'GET');
         }
 

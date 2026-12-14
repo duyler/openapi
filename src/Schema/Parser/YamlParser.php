@@ -6,9 +6,9 @@ namespace Duyler\OpenApi\Schema\Parser;
 
 use Duyler\OpenApi\Schema\Parser\Internal\SpecSizeGuard;
 use Duyler\OpenApi\Schema\Parser\Internal\UntrustedYamlGuard;
+use Duyler\OpenApi\Schema\Parser\Internal\UntrustedYamlParser;
 use Duyler\OpenApi\Validator\PregExecutor;
 use Override;
-use Symfony\Component\Yaml\Yaml;
 
 final class YamlParser extends OpenApiBuilder
 {
@@ -28,11 +28,17 @@ final class YamlParser extends OpenApiBuilder
 
     public const int MAX_INLINE_DEPTH = UntrustedYamlGuard::MAX_INLINE_DEPTH;
 
+    public const int MAX_PARSE_DEPTH = UntrustedYamlParser::MAX_PARSE_DEPTH;
+
+    public const int MAX_PARSE_ALIASES = UntrustedYamlParser::MAX_PARSE_ALIASES;
+
     private readonly PregExecutor $pregExecutor;
 
     private readonly SpecSizeGuard $specSizeGuard;
 
     private readonly UntrustedYamlGuard $untrustedYamlGuard;
+
+    private readonly UntrustedYamlParser $untrustedYamlParser;
 
     public function __construct(
         ?DeprecationLogger $deprecationLogger = null,
@@ -45,6 +51,7 @@ final class YamlParser extends OpenApiBuilder
         $this->pregExecutor = $pregExecutor ?? new PregExecutor();
         $this->specSizeGuard = new SpecSizeGuard($maxSpecBytes, $maxSpecDepth);
         $this->untrustedYamlGuard = new UntrustedYamlGuard($maxSpecBytes, $maxSpecDepth, $this->pregExecutor);
+        $this->untrustedYamlParser = new UntrustedYamlParser();
     }
 
     #[Override]
@@ -57,7 +64,7 @@ final class YamlParser extends OpenApiBuilder
         $this->untrustedYamlGuard->assertNoAnchorBomb($content);
 
         /** @var mixed $data */
-        $data = Yaml::parse($content, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
+        $data = $this->untrustedYamlParser->parse($content);
 
         $this->specSizeGuard->assertDepth($data);
 

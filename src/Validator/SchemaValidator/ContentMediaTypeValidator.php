@@ -76,7 +76,7 @@ final readonly class ContentMediaTypeValidator implements KeywordApplicable
 
     private function warnUnknownMediaType(string $mediaType, Schema $schema, ?ValidationContext $context): void
     {
-        $propertyPath = null === $context ? '/' : $context->path();
+        $propertyPath = $context?->path() ?? '/';
 
         $this->dependencies->eventDispatcher?->dispatch(
             new ValidationWarningEvent(

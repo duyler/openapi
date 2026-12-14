@@ -68,7 +68,7 @@ final class IntegerRangeValidatorTest extends TestCase
         }
 
         if (null === $expectedMessage) {
-            self::assertNull($caught, sprintf('Value %s must be accepted, got: %s', var_export($value, true), null === $caught ? '' : $caught->getMessage()));
+            self::assertNull($caught, sprintf('Value %s must be accepted, got: %s', var_export($value, true), $caught?->getMessage() ?? ''));
 
             return;
         }

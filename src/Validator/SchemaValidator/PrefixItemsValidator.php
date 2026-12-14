@@ -70,9 +70,7 @@ final readonly class PrefixItemsValidator extends AbstractSchemaValidator implem
             $allowNull = SchemaValueNormalizer::allowsNull($subSchema, $state->nullableAsType, $state->context?->dialectProfile);
             $value = SchemaValueNormalizer::normalize($item, $allowNull);
 
-            if (null === $state->context) {
-                $state->context = ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $state->nullableAsType));
-            }
+            $state->context ??= ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $state->nullableAsType));
 
             $state->context->enterBreadcrumbIndex($index);
 

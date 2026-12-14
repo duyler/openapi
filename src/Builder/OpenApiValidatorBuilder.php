@@ -496,9 +496,7 @@ final readonly class OpenApiValidatorBuilder
         $pregExecutor = new PregExecutor($maxRegexBacktracks);
         $pool = $this->config->pool ?? new ValidatorPool();
         $userRegistry = $this->config->formatRegistry;
-        $formatRegistry = null === $userRegistry
-            ? BuiltinFormats::create($pregExecutor)
-            : $userRegistry->withBase(BuiltinFormats::create($pregExecutor));
+        $formatRegistry = $userRegistry?->withBase(BuiltinFormats::create($pregExecutor)) ?? BuiltinFormats::create($pregExecutor);
         $errorFormatter = $this->config->errorFormatter ?? new SimpleFormatter();
         $pathRegexCache = new PathRegexCache();
         $regexValidator = new RegexValidator(pregExecutor: $pregExecutor);
@@ -506,11 +504,7 @@ final readonly class OpenApiValidatorBuilder
         $logger = $this->config->logger ?? new NullLogger();
         $securityVerboseLogger = $this->config->securityVerboseLogger ?? new NullLogger();
         $userSecurityRegistry = $this->config->securitySchemeHandlers;
-        $securitySchemeHandlers = null === $userSecurityRegistry
-            ? null
-            : $userSecurityRegistry->withBase(
-                SecuritySchemeHandlerRegistry::buildIn($pregExecutor, $securityVerboseLogger),
-            );
+        $securitySchemeHandlers = $userSecurityRegistry?->withBase(SecuritySchemeHandlerRegistry::buildIn($pregExecutor, $securityVerboseLogger));
         $fileResolver = new FileExternalRefResolver(
             allowedRoot: $this->config->externalRefAllowedRoot,
             maxBytes: $this->externalRefMaxBytes(),

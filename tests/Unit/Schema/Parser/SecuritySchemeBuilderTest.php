@@ -19,7 +19,7 @@ final class SecuritySchemeBuilderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->securitySchemeBuilder = (new OpenApiBuildContext())->securitySchemeBuilder;
+        $this->securitySchemeBuilder = new OpenApiBuildContext()->securitySchemeBuilder;
     }
 
     #[Test]

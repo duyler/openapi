@@ -7,6 +7,7 @@ namespace Duyler\OpenApi\Validator\Schema;
 use Duyler\OpenApi\Schema\Model\Schema;
 use Duyler\OpenApi\Schema\Parser\ExternalSchemaBuilder;
 use Duyler\OpenApi\Schema\Parser\Internal\UntrustedYamlGuard;
+use Duyler\OpenApi\Schema\Parser\Internal\UntrustedYamlParser;
 use Duyler\OpenApi\Schema\Parser\YamlParser;
 use Duyler\OpenApi\Validator\PregExecutor;
 use Duyler\OpenApi\Validator\Schema\Exception\ExternalRefSecurityException;
@@ -14,7 +15,6 @@ use Duyler\OpenApi\Validator\Schema\Exception\ExternalRefTooLargeException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
-use Symfony\Component\Yaml\Yaml;
 
 use Override;
 
@@ -68,6 +68,8 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
 
     private readonly UntrustedYamlGuard $yamlGuard;
 
+    private readonly UntrustedYamlParser $yamlParser;
+
     public function __construct(
         private ?string $allowedRoot = null,
         private ExternalSchemaBuilder $schemaBuilder = new ExternalSchemaBuilder(),
@@ -80,6 +82,7 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
             YamlParser::DEFAULT_MAX_SPEC_DEPTH,
             $pregExecutor ?? new PregExecutor(),
         );
+        $this->yamlParser = new UntrustedYamlParser();
     }
 
     #[Override]
@@ -337,7 +340,7 @@ final readonly class FileExternalRefResolver implements ExternalRefResolverInter
 
         $this->yamlGuard->assertNoAnchorBomb($contents);
 
-        return Yaml::parse($contents, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
+        return $this->yamlParser->parse($contents);
     }
 
     /**

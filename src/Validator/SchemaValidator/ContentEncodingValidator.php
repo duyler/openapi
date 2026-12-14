@@ -88,7 +88,7 @@ final readonly class ContentEncodingValidator implements KeywordApplicable
 
     private function warnUnknownEncoding(string $encoding, Schema $schema, ?ValidationContext $context): void
     {
-        $propertyPath = null === $context ? '/' : $context->path();
+        $propertyPath = $context?->path() ?? '/';
 
         $this->dependencies->eventDispatcher?->dispatch(
             new ValidationWarningEvent(

@@ -154,7 +154,7 @@ YAML;
         );
         self::assertStringContainsString(
             'Missing required properties',
-            null === $caught ? '' : $caught->getMessage(),
+            $caught?->getMessage() ?? '',
             'The chosen-schema error (missing required sound) must surface, not a oneOf-branch fallback error.',
         );
     }

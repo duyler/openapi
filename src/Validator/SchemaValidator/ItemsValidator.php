@@ -90,9 +90,7 @@ final readonly class ItemsValidator extends AbstractSchemaValidator implements K
         try {
             $normalizedItem = SchemaValueNormalizer::normalize($item, $state->allowNull);
 
-            if (null === $state->context) {
-                $state->context = ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $state->nullableAsType));
-            }
+            $state->context ??= ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $state->nullableAsType));
 
             $state->context->enterBreadcrumbIndex($index);
 

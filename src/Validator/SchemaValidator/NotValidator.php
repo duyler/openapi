@@ -46,7 +46,7 @@ final readonly class NotValidator extends AbstractSchemaValidator implements Key
     private function matchesNotSchema(mixed $data, Schema $notSchema, ?ValidationContext $context): bool
     {
         $validator = $this->createSchemaValidator();
-        $childContext = null !== $context ? $context->forkForBranch() : null;
+        $childContext = $context?->forkForBranch();
 
         try {
             $normalizedData = SchemaValueNormalizer::normalize($data, true);

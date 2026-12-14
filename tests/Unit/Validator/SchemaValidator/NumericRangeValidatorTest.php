@@ -640,7 +640,7 @@ class NumericRangeValidatorTest extends TestCase
                     $expected ? 'pass' : 'fail',
                     $actual ? 'pass' : 'fail',
                     extension_loaded('bcmath') ? 'on' : 'off',
-                    null === $caught ? '' : $caught->getMessage(),
+                    $caught?->getMessage() ?? '',
                 ),
             );
         }

@@ -197,7 +197,7 @@ final class ExternalEnumMaskingTest extends TestCase
         self::assertTrue($overridden->isExternal);
         self::assertTrue($withoutReference->isExternal);
         self::assertTrue($siblingMerged->isExternal);
-        self::assertFalse((new Schema())->isExternal);
+        self::assertFalse(new Schema()->isExternal);
     }
 
     #[Test]

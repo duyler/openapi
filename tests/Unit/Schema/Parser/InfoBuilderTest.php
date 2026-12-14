@@ -21,7 +21,7 @@ final class InfoBuilderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->infoBuilder = (new OpenApiBuildContext())->infoBuilder;
+        $this->infoBuilder = new OpenApiBuildContext()->infoBuilder;
     }
 
     #[Test]

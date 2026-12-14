@@ -107,9 +107,7 @@ final readonly class UnevaluatedItemsValidator extends AbstractSchemaValidator i
             /** @var array-key|array<array-key, mixed> $item */
             $item = $data[$index];
 
-            if (null === $context) {
-                $context = ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $nullableAsType));
-            }
+            $context ??= ValidationContext::fromInit(new ValidationContextInit(pool: $this->pool(), nullableAsType: $nullableAsType));
 
             $context->enterBreadcrumbIndex($index);
 

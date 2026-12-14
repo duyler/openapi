@@ -74,7 +74,7 @@ final readonly class StreamingContentParser
     {
         $parser = $this->parserFor($contentType);
 
-        return null === $parser ? [] : $parser->parseString($body);
+        return $parser?->parseString($body) ?? [];
     }
 
     /**
@@ -88,7 +88,7 @@ final readonly class StreamingContentParser
 
         $parser = $this->parserFor($contentType);
 
-        return null === $parser ? [] : $parser->parseStream($stream);
+        return $parser?->parseStream($stream) ?? [];
     }
 
     /**
