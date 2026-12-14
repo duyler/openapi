@@ -6,6 +6,7 @@ namespace Duyler\OpenApi\Test\Functional\Builder;
 
 use Duyler\OpenApi\Builder\OpenApiValidatorBuilder;
 use Duyler\OpenApi\Cache\SchemaCache;
+use Duyler\OpenApi\PackageInfo;
 use Duyler\OpenApi\Test\Support\Psr6ArrayCacheStub;
 use Duyler\OpenApi\Validator\Exception\SpecTooLargeException;
 use PHPUnit\Framework\Attributes\Test;
@@ -79,8 +80,8 @@ YAML;
             ->build();
 
         $contentHash = hash('sha256', self::MINIMAL_YAML);
-        $fingerprint
-            = 'packageVersion=0.12.0|maxSpecDepth=100|maxSpecSizeBytes=1048576|externalRefAllowedRoot=|externalRefMaxBytes=10485760|documentRepository=';
+        $fingerprint = 'packageVersion=' . PackageInfo::VERSION
+            . '|maxSpecDepth=100|maxSpecSizeBytes=1048576|externalRefAllowedRoot=|externalRefMaxBytes=10485760|documentRepository=';
         $expected = self::CONTENT_KEY_PREFIX . hash('sha256', $contentHash . '|' . $fingerprint);
 
         $uniqueKeys = $this->uniqueKeys($pool->capturedKeys());
