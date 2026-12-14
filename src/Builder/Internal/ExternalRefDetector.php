@@ -34,10 +34,6 @@ final readonly class ExternalRefDetector
 {
     public const string CONFINEMENT_KEY_SUFFIX = '_confinement';
 
-    /**
-     * `$ref` stays first for byte-compatible legacy messages. "External" means is_string without a
-     * `#`-prefix — internal `$dynamicRef: '#anchor'` must not trigger the detector.
-     */
     private const array REF_KEYS = ['$ref', '$dynamicRef', '$recursiveRef'];
 
     private readonly UriResolver $uriResolver;
@@ -319,12 +315,6 @@ final readonly class ExternalRefDetector
     }
 
     /**
-     * Fail-closed contract: guard exceptions of registered documents propagate out and are never
-     * swallowed into `YamlException → []`; `[]` is allowed only for invalid YAML and for the
-     * spec-path size shortcut (the real reject happens in `SpecLoader::load()` under the same
-     * guard). A silent clean verdict on an unvalidatable confinement input would be cached as
-     * Clean.
-     *
      * @return array<array-key, mixed>
      */
     private function parseYamlContentAsArray(string $content, int $maxBytes): array

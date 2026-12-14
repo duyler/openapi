@@ -19,17 +19,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 
-/**
- * OpenAPI validator interface
- *
- * Provides methods for validating PSR-7 HTTP messages against OpenAPI 3.2 specifications.
- * Operations are automatically detected from the request URI and method.
- */
 interface OpenApiValidatorInterface
 {
     /**
-     * Get the OpenAPI document used by this validator.
-     *
      * The document is loaded at build time and remains immutable for the
      * lifetime of the validator instance. Use this for SchemaRegistry,
      * introspection, or building routing maps.
@@ -39,8 +31,6 @@ interface OpenApiValidatorInterface
     public function getDocument(): OpenApiDocument;
 
     /**
-     * Validate PSR-7 server request and return matched operation
-     *
      * @param ServerRequestInterface $request HTTP request to validate
      * @return Operation Matched operation from OpenAPI specification
      * @throws ValidationException When the request violates the spec.
@@ -54,8 +44,6 @@ interface OpenApiValidatorInterface
     public function validateRequest(ServerRequestInterface $request): Operation;
 
     /**
-     * Validate PSR-7 response against operation
-     *
      * @param ResponseInterface $response HTTP response to validate
      * @param Operation $operation Operation to validate against
      * @throws ValidationException If validation fails
@@ -64,8 +52,6 @@ interface OpenApiValidatorInterface
     public function validateResponse(ResponseInterface $response, Operation $operation): void;
 
     /**
-     * Validate data against schema
-     *
      * @param mixed $data Data to validate
      * @param string $schemaRef Schema reference path (e.g., "#/components/schemas/User")
      * @throws ValidationException If validation fails
@@ -73,8 +59,6 @@ interface OpenApiValidatorInterface
     public function validateSchema(mixed $data, string $schemaRef): void;
 
     /**
-     * Validate webhook request against OpenAPI specification and return matched operation.
-     *
      * @param ServerRequestInterface $request PSR-7 HTTP request
      * @param string $webhookName Webhook name from OpenAPI specification
      * @return Operation Matched operation from OpenAPI specification
@@ -84,8 +68,6 @@ interface OpenApiValidatorInterface
     public function validateWebhook(ServerRequestInterface $request, string $webhookName): Operation;
 
     /**
-     * Validate callback request against OpenAPI specification and return matched operation.
-     *
      * @param ServerRequestInterface $request PSR-7 HTTP request
      * @param string $callbackName Callback name from OpenAPI specification
      * @param CallbackContext|null $context Triggering-request data for callback runtime
@@ -98,8 +80,6 @@ interface OpenApiValidatorInterface
     public function validateCallback(ServerRequestInterface $request, string $callbackName, ?CallbackContext $context = null): Operation;
 
     /**
-     * Resolve link parameters from response data.
-     *
      * Builds a LinkContext with the response body as the only populated
      * field, so only $response.body expressions (and $url/$method/
      * $statusCode when supplied via the context) can be resolved. Use
@@ -113,8 +93,6 @@ interface OpenApiValidatorInterface
     public function resolveLink(string $linkName, array $responseData): ResolvedLink;
 
     /**
-     * Resolve link parameters with full context for Runtime Expressions.
-     *
      * Supports all OpenAPI 3.2 §6.19.2 runtime expressions: $url,
      * $method, $statusCode, $request.path.{name}, $request.query.{name},
      * $request.header.{name}, $request.body[#/{pointer}], $response.body

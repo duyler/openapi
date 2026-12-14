@@ -12,7 +12,6 @@ use Duyler\OpenApi\Validator\Request\BodyParser\MultipartBodyParser;
 use Duyler\OpenApi\Validator\Request\BodyParser\XmlBodyParser;
 use JsonException;
 
-use function array_map;
 use function count;
 use function in_array;
 use function is_array;
@@ -224,10 +223,9 @@ final readonly class MultipartInstanceResolver
         $parts = $this->multipartParser->parse($content, $contentType);
 
         if ($this->isNamedLevel($schema, $encoding)) {
-            return MultipartPartNode::nested(
+            return MultipartPartNode::nestedNamed(
                 headers: $headers,
                 content: $content,
-                children: [],
                 value: $this->namedValuesForLevel($parts, $schema, $encoding?->encoding, $childDepth),
             );
         }
@@ -236,12 +234,7 @@ final readonly class MultipartInstanceResolver
             ? $this->positionalNodes($parts, $schema, $encoding?->prefixEncoding, $encoding?->itemEncoding, $childDepth)
             : $this->plainNodes($parts, $childDepth);
 
-        return MultipartPartNode::nested(
-            headers: $headers,
-            content: $content,
-            children: $children,
-            value: array_map(static fn(MultipartPartNode $node): string|bool|int|float|array|null => $node->value, $children),
-        );
+        return MultipartPartNode::nestedPositional(headers: $headers, content: $content, children: $children);
     }
 
     /**
@@ -317,9 +310,6 @@ final readonly class MultipartInstanceResolver
         return null !== $schema && null !== $schema->properties && [] !== $schema->properties;
     }
 
-    /**
-     * Duplicate parts without an array schema always collect as an array so the TypeMismatch stays truthful.
-     */
     private function collectsAsArray(?Schema $property, int $partCount): bool
     {
         if (null !== $property && $this->isArraySchema($property)) {

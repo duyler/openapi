@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.12.0]
 
-Security release: audit findings S1-S6 (epic spec-security-hardening).
+Security hardening release: fixed audit findings S1-S6.
 
 ### Security
 

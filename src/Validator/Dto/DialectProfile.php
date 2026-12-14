@@ -6,12 +6,6 @@ namespace Duyler\OpenApi\Validator\Dto;
 
 use function version_compare;
 
-/**
- * Immutable OpenAPI dialect semantics profile computed once per document.
- *
- * Carries the schema-level differences between OpenAPI 3.0 and 3.1+ so that
- * validators never branch on version strings at runtime.
- */
 final readonly class DialectProfile
 {
     private const string OPEN_API_31_VERSION = '3.1.0';

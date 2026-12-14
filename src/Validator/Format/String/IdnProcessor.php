@@ -76,8 +76,6 @@ final readonly class IdnProcessor
     private const string VERTICAL_KANA_REPEAT_PATTERN = '/[\x{3031}-\x{3035}]/u';
 
     /**
-     * RFC 5892 Appendix B.1 PVALID ranges (flat list of [start, end] pairs).
-     *
      * @var list<int>
      */
     private const array PVALID_RANGES = [

@@ -165,12 +165,6 @@ final class ValidationContext
     }
 
     /**
-     * Every content pipeline result of the run keyed by the data path of its
-     * string instance, in attach/merge order. When several results reach the
-     * same data path (for example matching oneOf/anyOf branches), the result
-     * of the first attach in traversal/merge order is kept. The first-wins
-     * slot stays available through contentResult().
-     *
      * @return array<string, ContentValidationResult>
      */
     public function contentResults(): array
@@ -178,10 +172,6 @@ final class ValidationContext
         return $this->contentResults;
     }
 
-    /**
-     * The content pipeline result of the instance validated at the given data
-     * path, or null when no content-keyword instance was validated there.
-     */
     public function contentResultAtPath(string $path): ?ContentValidationResult
     {
         return $this->contentResults[$path] ?? null;

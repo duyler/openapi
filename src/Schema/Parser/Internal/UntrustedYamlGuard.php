@@ -53,15 +53,6 @@ final readonly class UntrustedYamlGuard
         $this->specSizeGuard->assertSize($content);
     }
 
-    /**
-     * Three-state scanner contract: brackets inside quotes, comments and block scalars are excluded
-     * from the count (distinguishing datasets: ~120-deep JSON examples inside legitimate specs); a
-     * leaked unclosed bracket and quote-state switching on apostrophes may only undercount — reaching
-     * the 512 cap requires a genuine anomaly; depth carries across lines (legitimate multi-line flow).
-     * A context-free flow-indicator budget is counted over the raw content first, so brackets hidden
-     * from the stateful pass are still rejected before parsing. A bare bracket count produces
-     * false rejects on legitimate specs and was explicitly rejected as an alternative.
-     */
     public function assertInlineDepth(string $content): void
     {
         $flowIndicators = substr_count($content, '[') + substr_count($content, '{');
@@ -537,11 +528,6 @@ final readonly class UntrustedYamlGuard
     }
 
     /**
-     * Memoization is written strictly after a node is fully computed: a visiting-path return of 0 is
-     * never memoized — otherwise a cycle would understate the expansion of another route and a bomb
-     * would pass. The early exit must throw immediately: products are bounded by CAP * maxWeight
-     * (10^9, far below PHP_INT_MAX) — deferring multiplications would allow overflow on long chains.
-     *
      * @param array<string, array<string, int>> $dag
      * @param array<string, true> $visiting
      */

@@ -18,12 +18,6 @@ use Psr\Log\LoggerInterface;
 use function array_filter;
 use function array_values;
 
-/**
- * Pins the current OR/AND security requirement semantics and the http subscheme
- * exception surface before the scheme handler registry migration.
- *
- * @internal
- */
 final class SecurityValidatorCharacterizationTest extends TestCase
 {
     private Psr17Factory $factory;

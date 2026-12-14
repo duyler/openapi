@@ -8,13 +8,6 @@ use Closure;
 use Duyler\OpenApi\Validator\Exception\ValidationErrorInterface;
 
 /**
- * Outcome of the content assertion pipeline for a single string instance.
- *
- * The result is reported separately from the enclosing document validation:
- * in assertions mode pipeline failures reject the main validation through
- * their own exceptions, while in annotations mode this value object computes
- * its state lazily on the first accessor call and never affects the outcome.
- *
  * @api Public API: exposed through ValidationContext::contentResult() and,
  *      for every content instance of the run, through contentResults() and
  *      contentResultAtPath() keyed by data path.

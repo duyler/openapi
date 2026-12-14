@@ -23,13 +23,6 @@ final readonly class UriTemplateValidator extends AbstractStringFormatValidator
 
     private const string OPERATOR_SET = '+#./;?&=,!@|';
 
-    /**
-     * The possessive `++` is required: greedy `+` overflows the PCRE2 JIT stack at runs of ~8192+
-     * iterations on JIT builds (PREG_JIT_STACKLIMIT_ERROR → false reject of legitimate literals at
-     * the cap), while `(*NO_JIT)` hits the PregExecutor recursion limit; `\G` anchors exactly at
-     * startoffset. Nothing can follow the quantifier, so `+` and `++` match the same run.
-     * VARCHAR_PATTERN relies on the same construct in byte mode.
-     */
     private const string LITERAL_RUN_PATTERN = '/\G(?:[\x21\x23\x24\x26\x27\x28-\x3B\x3D\x3F-\x5B\x5D\x5F\x61-\x7A\x7E]'
         . '|%[0-9A-Fa-f]{2}'
         . '|[\x{A0}-\x{D7FF}\x{F900}-\x{FDCF}\x{FDF0}-\x{FFEF}'
