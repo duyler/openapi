@@ -1338,6 +1338,8 @@ By default, malformed records (invalid JSON) are logged and skipped: the parser 
 | Numeric formats: `int32`/`int64` under `type: number`, integer-valued floats for `int32`/`int64`, integer acceptance for `float`/`double` | Complete since 0.11.0 | Asserted | - |
 | `uniqueItems` / `const` / `enum` numeric equality boundary: integers above 2^53 and their mathematically equal float spellings are not equal | Complete (documented boundary; no fix planned) | - | - |
 
+The feature coverage above is backed by the official JSON-Schema-Test-Suite for draft 2020-12, vendored in the repository and pinned to a specific commit sha. The pin is refreshed as a planned step before a minor release and, additionally, whenever a conformance bug is suspected; it is never refreshed in CI. An update is verified by the rewritten fixture `VERSION` file and a green full test run. The complete update procedure, including the manual metaschema pin, is described in [CONTRIBUTING.md](CONTRIBUTING.md#vendored-test-fixtures).
+
 ### Media Types (OpenAPI 3.2 §4.14)
 
 Response media types are classified per §4.14.3:
