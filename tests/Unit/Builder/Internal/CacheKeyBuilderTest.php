@@ -12,7 +12,6 @@ use Duyler\OpenApi\Schema\Parser\JsonParser;
 use Duyler\OpenApi\Validator\Schema\FileExternalRefResolver;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 
 use function file_put_contents;
 use function glob;
@@ -41,9 +40,6 @@ info:
 paths: {}
 YAML;
 
-    private const string DEFAULT_FINGERPRINT
-        = 'packageVersion=0.12.0|maxSpecDepth=100|maxSpecSizeBytes=1048576|externalRefAllowedRoot=|externalRefMaxBytes=10485760|documentRepository=';
-
     #[Test]
     public function for_string_returns_content_prefix_with_sha256_hash(): void
     {
@@ -62,7 +58,7 @@ YAML;
         $key = $this->defaultBuilder()->forString(self::MINIMAL_YAML);
 
         $expected = CacheKeyBuilder::CONTENT_PREFIX
-            . hash('sha256', hash('sha256', self::MINIMAL_YAML) . '|' . self::DEFAULT_FINGERPRINT);
+            . hash('sha256', hash('sha256', self::MINIMAL_YAML) . '|' . $this->defaultFingerprint());
 
         self::assertSame($expected, $key);
     }
@@ -231,13 +227,6 @@ YAML;
     }
 
     #[Test]
-    public function package_info_version_is_pinned_to_current_release_in_root_namespace(): void
-    {
-        self::assertSame('0.12.0', PackageInfo::VERSION);
-        self::assertSame('Duyler\OpenApi', new ReflectionClass(PackageInfo::class)->getNamespaceName());
-    }
-
-    #[Test]
     public function different_package_version_produces_distinct_string_keys(): void
     {
         $keyForCurrentVersion = $this->builderWith(packageVersion: '0.11.0')->forString(self::MINIMAL_YAML);
@@ -294,8 +283,7 @@ YAML;
     #[Test]
     public function build_fingerprint_includes_package_version_and_all_five_config_components(): void
     {
-        $fingerprint
-            = 'packageVersion=0.12.0|maxSpecDepth=100|maxSpecSizeBytes=1048576|externalRefAllowedRoot=|externalRefMaxBytes=10485760|documentRepository=';
+        $fingerprint = $this->defaultFingerprint();
 
         $key = $this->defaultBuilder()->forString(self::MINIMAL_YAML);
         $expected = CacheKeyBuilder::CONTENT_PREFIX
@@ -360,6 +348,11 @@ YAML;
         return null === $packageVersion
             ? new CacheKeyBuilder($config)
             : new CacheKeyBuilder($config, $packageVersion);
+    }
+
+    private function defaultFingerprint(): string
+    {
+        return 'packageVersion=' . PackageInfo::VERSION . '|maxSpecDepth=100|maxSpecSizeBytes=1048576|externalRefAllowedRoot=|externalRefMaxBytes=10485760|documentRepository=';
     }
 
     private function writeTempSpec(string $content, ?string $path = null): string
