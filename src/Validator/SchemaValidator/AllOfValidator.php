@@ -11,8 +11,17 @@ use Override;
 
 use function sprintf;
 
-final readonly class AllOfValidator extends AbstractCompositionalValidator implements KeywordApplicable
+final readonly class AllOfValidator extends AbstractCompositionalValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_APPLICATOR];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

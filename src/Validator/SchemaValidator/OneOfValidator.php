@@ -10,8 +10,17 @@ use Duyler\OpenApi\Validator\Exception\OneOfError;
 use Duyler\OpenApi\Validator\Exception\ValidationException;
 use Override;
 
-final readonly class OneOfValidator extends AbstractCompositionalValidator implements KeywordApplicable
+final readonly class OneOfValidator extends AbstractCompositionalValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_APPLICATOR];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

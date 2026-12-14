@@ -21,11 +21,20 @@ use Override;
 use function count;
 use function is_bool;
 
-final readonly class ItemsValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class ItemsValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
     use ItemValidationExceptionTrait;
 
     private const string ITEM_SCHEMA_PATH = '/items';
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_APPLICATOR];
+    }
 
     #[Override]
     public function isApplicable(Schema $schema): bool

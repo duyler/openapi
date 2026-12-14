@@ -13,6 +13,7 @@ use Duyler\OpenApi\Validator\Error\Formatter\ErrorFormatterInterface;
 use Duyler\OpenApi\Validator\Error\Formatter\SimpleFormatter;
 use Duyler\OpenApi\Validator\Error\Internal\ValidationContextInit;
 use Duyler\OpenApi\Validator\Exception\SchemaDepthExceededException;
+use Duyler\OpenApi\Validator\Schema\Internal\SchemaDialect;
 use Duyler\OpenApi\Validator\ValidatorMode;
 use Duyler\OpenApi\Validator\ValidatorPool;
 use WeakMap;
@@ -52,6 +53,8 @@ final class ValidationContext
         public readonly ?ValidatorMode $mode = null,
         /** @var list<Schema> */
         private array $dynamicScope = [],
+        /** @var list<SchemaDialect> */
+        private array $dialectScope = [],
         ?DialectProfile $dialectProfile = null,
         public readonly bool $skipContentMediaType = false,
     ) {
@@ -233,6 +236,25 @@ final class ValidationContext
         return $this->dynamicScope;
     }
 
+    public function enterDialectScope(SchemaDialect $dialect): void
+    {
+        $this->dialectScope[] = $dialect;
+    }
+
+    public function leaveDialectScope(): void
+    {
+        array_pop($this->dialectScope);
+    }
+
+    public function currentDialect(): SchemaDialect
+    {
+        if ([] === $this->dialectScope) {
+            return SchemaDialect::full();
+        }
+
+        return $this->dialectScope[count($this->dialectScope) - 1];
+    }
+
     public function resolveDynamicAnchor(string $name): ?Schema
     {
         foreach ($this->dynamicScope as $resource) {
@@ -271,6 +293,7 @@ final class ValidationContext
             depth: $this->depth,
             mode: $this->mode,
             dynamicScope: $this->dynamicScope,
+            dialectScope: $this->dialectScope,
             dialectProfile: $this->dialectProfile,
             skipContentMediaType: $this->skipContentMediaType,
         );

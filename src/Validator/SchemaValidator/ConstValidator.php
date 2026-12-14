@@ -10,8 +10,17 @@ use Duyler\OpenApi\Validator\Exception\ConstError;
 use Duyler\OpenApi\Validator\Schema\JsonEquals;
 use Override;
 
-final readonly class ConstValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class ConstValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_VALIDATION];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

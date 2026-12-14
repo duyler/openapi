@@ -36,6 +36,7 @@ final readonly class ResponseValidatorWithContext
         $schemaValidator = new StatelessValidatorDispatcher(
             validators: $this->dependencies->createFullList(),
             pool: $this->dependencies->pool,
+            dialectResolver: $this->dependencies->schemaDialectResolver(),
         );
         $this->headersValidator = new ResponseHeadersValidator(
             schemaValidator: $schemaValidator,

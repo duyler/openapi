@@ -21,9 +21,18 @@ use function count;
 use function implode;
 use function sprintf;
 
-final readonly class AdditionalPropertiesValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class AdditionalPropertiesValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
     private const int MAX_ADDITIONAL_PROPERTY_ERRORS = 100;
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_APPLICATOR];
+    }
 
     #[Override]
     public function isApplicable(Schema $schema): bool

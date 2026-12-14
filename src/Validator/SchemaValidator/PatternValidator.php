@@ -15,8 +15,17 @@ use function assert;
 use function is_string;
 use function sprintf;
 
-final readonly class PatternValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class PatternValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_VALIDATION];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

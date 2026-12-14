@@ -14,10 +14,19 @@ use Override;
 use function is_string;
 use function mb_strlen;
 
-final readonly class StringLengthValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class StringLengthValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
     use LengthValidationTrait;
     private const string ENCODING = 'UTF-8';
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_VALIDATION];
+    }
 
     #[Override]
     public function isApplicable(Schema $schema): bool

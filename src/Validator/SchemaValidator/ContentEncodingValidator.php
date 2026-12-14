@@ -22,7 +22,7 @@ use function array_key_exists;
 use function is_string;
 use function sprintf;
 
-final readonly class ContentEncodingValidator implements KeywordApplicable
+final readonly class ContentEncodingValidator implements KeywordApplicable, VocabularyAware
 {
     private readonly ContentAssertionPipeline $pipeline;
 
@@ -44,6 +44,15 @@ final readonly class ContentEncodingValidator implements KeywordApplicable
             '8bit' => null,
             'binary' => null,
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_CONTENT];
     }
 
     #[Override]

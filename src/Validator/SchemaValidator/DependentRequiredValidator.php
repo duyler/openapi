@@ -15,8 +15,17 @@ use function array_key_exists;
 use function array_map;
 use function implode;
 
-final readonly class DependentRequiredValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class DependentRequiredValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_VALIDATION];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

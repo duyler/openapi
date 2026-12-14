@@ -20,9 +20,18 @@ use function array_keys;
 use function count;
 use function is_bool;
 
-final readonly class ContainsValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class ContainsValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
     private const int MAX_CONTAINS_VALIDATIONS = 10000;
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_APPLICATOR];
+    }
 
     #[Override]
     public function isApplicable(Schema $schema): bool

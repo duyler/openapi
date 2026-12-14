@@ -74,6 +74,7 @@ final readonly class RequestBodyValidatorWithContext implements RequestBodyValid
                 schemaValidator: new StatelessValidatorDispatcher(
                     validators: $this->dependencies->createFullList(),
                     pool: $this->dependencies->pool,
+                    dialectResolver: $this->dependencies->schemaDialectResolver(),
                 ),
                 pool: $this->dependencies->pool,
                 config: new ParameterValidationConfig(

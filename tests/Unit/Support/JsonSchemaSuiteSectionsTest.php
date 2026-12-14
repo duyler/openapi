@@ -15,6 +15,7 @@ use function array_intersect;
 use function array_keys;
 use function count;
 use function implode;
+use function preg_match;
 use function sprintf;
 
 final class JsonSchemaSuiteSectionsTest extends TestCase
@@ -76,13 +77,18 @@ final class JsonSchemaSuiteSectionsTest extends TestCase
     public function pending_holders_reference_existing_chain_tasks(): void
     {
         $pendingSections = JsonSchemaSuiteTest::PENDING_SECTIONS;
+        $invalidHolders = [];
 
         foreach ($pendingSections as $section => $holderTask) {
-            self::assertMatchesRegularExpression(
-                '#^FS-(0[2-9]|1[0-9]|2[0-5]|3[0-9]|40)$#',
-                $holderTask,
-                sprintf('Section %s has invalid holder task %s', $section, $holderTask),
-            );
+            if (1 !== preg_match('#^FS-(0[2-9]|1[0-9]|2[0-5]|3[0-9]|40)$#', $holderTask)) {
+                $invalidHolders[] = sprintf('%s => %s', $section, $holderTask);
+            }
         }
+
+        self::assertSame(
+            [],
+            $invalidHolders,
+            sprintf('Sections with invalid holder tasks: %s', implode(', ', $invalidHolders)),
+        );
     }
 }

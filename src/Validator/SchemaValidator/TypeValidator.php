@@ -26,8 +26,17 @@ use function is_int;
 use function is_nan;
 use function is_string;
 
-final readonly class TypeValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class TypeValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_VALIDATION];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

@@ -36,7 +36,7 @@ use function serialize;
 use const JSON_THROW_ON_ERROR;
 use const SORT_STRING;
 
-final readonly class ArrayLengthValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class ArrayLengthValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
     use LengthValidationTrait;
 
@@ -50,6 +50,15 @@ final readonly class ArrayLengthValidator extends AbstractSchemaValidator implem
     {
         parent::__construct($dependencies);
         $this->scalarKeyCodec = new ScalarKeyCodec();
+    }
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_VALIDATION];
     }
 
     #[Override]
