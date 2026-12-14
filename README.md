@@ -1485,7 +1485,7 @@ By default, credential failures return a generic message (`'Authentication requi
 - **PSR-6 cache** - `psr/cache ^3.0` (e.g., `symfony/cache`, `cache/cache`)
 - **PSR-14 events** - `psr/event-dispatcher ^1.0` (e.g., `symfony/event-dispatcher`)
 - **PSR-3 logging** - `psr/log ^3.0` (included, optional to use via `withLogger()`)
-- **YAML parser** - `duyler/yaml ^1.0`
+- **YAML parser** - `duyler/yaml ^1.1`
 
 ## Testing
 
@@ -1501,6 +1501,9 @@ make psalm
 
 # Fix code style
 make cs-fix
+
+# Run Rector
+make rector
 ```
 
 ## License
