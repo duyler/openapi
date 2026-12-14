@@ -23,7 +23,7 @@ use function sort;
 use function str_starts_with;
 use function trim;
 
-#[CoversClass(OpenApiValidatorInterface::class)]
+#[CoversClass(RuntimeExpressionEvaluator::class)]
 final class RuntimeExpressionDocblockPinTest extends TestCase
 {
     private const array CANONICAL_FORMS = [
