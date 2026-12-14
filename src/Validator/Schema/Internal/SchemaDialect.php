@@ -65,14 +65,7 @@ final readonly class SchemaDialect
         if ([] !== $this->unknownWords) {
             return false;
         }
-
-        foreach (VocabularyGuard::SUPPORTED_VOCABULARY_URIS as $uri) {
-            if (!$this->isVocabularyActive($uri)) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all(VocabularyGuard::SUPPORTED_VOCABULARY_URIS, fn($uri) => $this->isVocabularyActive($uri));
     }
 
     public static function isPrefixItemsUnknownIn(?string $jsonSchemaDialect): bool

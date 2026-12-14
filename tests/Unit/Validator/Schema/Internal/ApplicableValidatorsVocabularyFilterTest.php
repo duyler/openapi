@@ -78,9 +78,9 @@ final class ApplicableValidatorsVocabularyFilterTest extends TestCase
      */
     private static function vocabularyAwareValidator(array $uris): SchemaValidatorInterface
     {
-        return new class ($uris) implements SchemaValidatorInterface, VocabularyAware {
+        return new readonly class ($uris) implements SchemaValidatorInterface, VocabularyAware {
             /** @param list<string> $uris */
-            public function __construct(private readonly array $uris) {}
+            public function __construct(private array $uris) {}
 
             public function vocabularyUris(): array
             {
