@@ -13,7 +13,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-use function extension_loaded;
 use function sprintf;
 use function str_repeat;
 use function strlen;
@@ -204,10 +203,6 @@ final class EmailValidatorTest extends TestCase
     #[Test]
     public function idn_email_validator_accepts_smtputf8_per_rfc_6531(): void
     {
-        if (!extension_loaded('intl')) {
-            self::markTestSkipped('ext-intl required for SMTPUTF8 (RFC 6531) validation');
-        }
-
         $this->expectNotToPerformAssertions();
 
         $idnEmailValidator = new IdnEmailValidator();
@@ -388,10 +383,6 @@ final class EmailValidatorTest extends TestCase
     #[Test]
     public function email_edge_cases_match_expected_result(string $email, bool $expectedValid): void
     {
-        if (!extension_loaded('intl') && 1 === preg_match('/[\x80-\xff]/', $email)) {
-            self::markTestSkipped('ext-intl required for SMTPUTF8 (RFC 6531) validation');
-        }
-
         $exception = null;
 
         try {

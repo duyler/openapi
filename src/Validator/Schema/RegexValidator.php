@@ -7,6 +7,7 @@ namespace Duyler\OpenApi\Validator\Schema;
 use Duyler\OpenApi\Validator\Exception\InvalidPatternException;
 use Duyler\OpenApi\Validator\Exception\PregRuntimeException;
 use Duyler\OpenApi\Validator\Internal\LruCache;
+use Duyler\OpenApi\Validator\Internal\PatternDelimiter;
 use Duyler\OpenApi\Validator\PregExecutor;
 
 use function ctype_alnum;
@@ -14,16 +15,12 @@ use function preg_match;
 use function preg_replace_callback;
 use function sprintf;
 use function str_contains;
-use function str_replace;
-use function str_split;
 use function strlen;
 use function strrpos;
 use function substr;
 
 final readonly class RegexValidator
 {
-    private const string DELIMITER_CANDIDATES = '#~!|@%+;';
-
     private const string UNICODE_MODIFIER = 'u';
 
     private const string PROPERTY_ESCAPE_PATTERN = '/\\\\[pP]\{([A-Za-z_]+)\}/';
@@ -89,13 +86,6 @@ final readonly class RegexValidator
 
     public function validate(string $pattern, ?string $fieldName = null): string
     {
-        if (self::MAX_PATTERN_LENGTH < strlen($pattern)) {
-            throw new InvalidPatternException(
-                pattern: $pattern,
-                reason: sprintf('Pattern exceeds maximum length of %d bytes', self::MAX_PATTERN_LENGTH),
-            );
-        }
-
         if ('' === $pattern) {
             throw new InvalidPatternException(
                 pattern: $pattern,
@@ -122,8 +112,18 @@ final readonly class RegexValidator
         return $pattern;
     }
 
+    /**
+     * @throws InvalidPatternException
+     */
     public function normalize(string $pattern): string
     {
+        if (self::MAX_PATTERN_LENGTH < strlen($pattern)) {
+            throw new InvalidPatternException(
+                pattern: $pattern,
+                reason: sprintf('Pattern exceeds maximum length of %d bytes', self::MAX_PATTERN_LENGTH),
+            );
+        }
+
         $cachedPattern = $this->normalizeCache->get($pattern);
 
         if (null !== $cachedPattern) {
@@ -149,10 +149,7 @@ final readonly class RegexValidator
             return $this->withUnicodeModifier($translated);
         }
 
-        $delimiter = $this->selectDelimiter($translated);
-        $escapedPattern = $this->escapeDelimiter($translated, $delimiter);
-
-        return $delimiter . $escapedPattern . $delimiter . self::UNICODE_MODIFIER;
+        return PatternDelimiter::wrap($translated) . self::UNICODE_MODIFIER;
     }
 
     private function translateUnicodePropertyEscapes(string $pattern): string
@@ -207,25 +204,5 @@ final readonly class RegexValidator
         $modifiers = substr($pattern, $lastOccurrence + 1);
 
         return '' === $modifiers || 1 === preg_match('/^[imsxADSUXJu]*$/', $modifiers);
-    }
-
-    private function selectDelimiter(string $pattern): string
-    {
-        foreach (str_split(self::DELIMITER_CANDIDATES) as $candidate) {
-            if (false === str_contains($pattern, $candidate)) {
-                return $candidate;
-            }
-        }
-
-        return '/';
-    }
-
-    private function escapeDelimiter(string $pattern, string $delimiter): string
-    {
-        if ('/' === $delimiter) {
-            return str_replace('/', '\\/', $pattern);
-        }
-
-        return $pattern;
     }
 }

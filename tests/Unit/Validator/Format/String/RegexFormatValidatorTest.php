@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 use function bin2hex;
 use function random_bytes;
+use function str_repeat;
 
 #[CoversClass(RegexFormatValidator::class)]
 final class RegexFormatValidatorTest extends TestCase
@@ -102,5 +103,70 @@ final class RegexFormatValidatorTest extends TestCase
         $this->expectException(InvalidFormatException::class);
         $this->expectExceptionMessage('Value must be a string');
         $this->validator->validate(123);
+    }
+
+    #[Test]
+    public function regex_validator_accepts_pattern_at_exact_1024_bytes(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->validator->validate(str_repeat('a', 1024));
+    }
+
+    #[Test]
+    public function regex_validator_rejects_pattern_longer_than_1024_bytes(): void
+    {
+        $this->expectException(InvalidFormatException::class);
+        $this->expectExceptionMessage('Invalid regular expression pattern');
+        $this->validator->validate(str_repeat('a', 1025));
+    }
+
+    #[Test]
+    public function regex_validator_accepts_multibyte_pattern_at_exact_1024_bytes(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->validator->validate(str_repeat('é', 512));
+    }
+
+    #[Test]
+    public function regex_validator_rejects_multibyte_pattern_over_1024_bytes(): void
+    {
+        $this->expectException(InvalidFormatException::class);
+        $this->validator->validate(str_repeat('é', 513));
+    }
+
+    #[Test]
+    public function regex_validator_accepts_pattern_containing_tilde(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->validator->validate('^~\d+$');
+        $this->validator->validate('~');
+    }
+
+    #[Test]
+    public function regex_validator_accepts_pattern_combining_delimiter_candidates(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->validator->validate('a~b#c');
+    }
+
+    #[Test]
+    public function regex_validator_accepts_pattern_with_all_delimiter_candidates(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->validator->validate('#~!|@%+;');
+    }
+
+    #[Test]
+    public function regex_validator_accepts_pattern_containing_slash(): void
+    {
+        $this->expectNotToPerformAssertions();
+        $this->validator->validate('a/b');
+    }
+
+    #[Test]
+    public function regex_validator_rejects_pattern_that_only_looks_delimited(): void
+    {
+        $this->expectException(InvalidFormatException::class);
+        $this->validator->validate('+abc+');
     }
 }

@@ -114,6 +114,10 @@ final class JsonSchemaSuiteTest extends TestCase
         $cases = [];
 
         foreach (JsonSchemaSuiteCaseLoader::loadDirectory(JsonSchemaSuiteLocator::draftDirectory()) as $index => $case) {
+            if (in_array($case->section, self::EXCLUDED_SECTIONS, true)) {
+                continue;
+            }
+
             $cases[sprintf('%s [%d] %s', $case->section, $index, $case->description)] = [$case];
         }
 

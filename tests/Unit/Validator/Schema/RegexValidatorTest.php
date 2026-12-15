@@ -503,12 +503,12 @@ final class RegexValidatorTest extends TestCase
     #[Test]
     public function pattern_length_limit_exceeded_throws_invalid_pattern_exception(): void
     {
-        $tooLongPattern = '/' . str_repeat('a', 1024) . '/';
+        $tooLongPattern = '/' . str_repeat('a', 1025) . '/';
 
         $this->expectException(InvalidPatternException::class);
         $this->expectExceptionMessage('Pattern exceeds maximum length of 1024 bytes');
 
-        $this->validator->validate($tooLongPattern);
+        $this->validator->normalize($tooLongPattern);
     }
 
     #[Test]
@@ -527,7 +527,7 @@ final class RegexValidatorTest extends TestCase
         $tooLongPattern = '/' . str_repeat('b', 2048) . '/';
 
         try {
-            $this->validator->validate($tooLongPattern);
+            $this->validator->normalize($tooLongPattern);
             self::fail('Expected InvalidPatternException on oversized pattern');
         } catch (InvalidPatternException $exception) {
             self::assertStringContainsString(

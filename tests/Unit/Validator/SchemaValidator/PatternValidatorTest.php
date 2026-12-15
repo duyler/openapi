@@ -395,7 +395,7 @@ class PatternValidatorTest extends TestCase
     }
 
     #[Test]
-    public function length_cap_allows_pattern_when_normalized_at_exact_1024_bytes(): void
+    public function length_cap_allows_pattern_at_1023_raw_bytes(): void
     {
         $exactLengthPattern = '/' . str_repeat('a', 1021) . '/';
         $subject = str_repeat('a', 1021);
@@ -415,10 +415,78 @@ class PatternValidatorTest extends TestCase
     }
 
     #[Test]
-    public function length_cap_applies_to_normalized_pattern_with_unicode_modifier(): void
+    public function length_cap_allows_delimited_pattern_at_exact_1024_raw_bytes(): void
     {
         $rawPatternAtLimit = '/' . str_repeat('a', 1022) . '/';
         $schema = new Schema(type: 'string', pattern: $rawPatternAtLimit);
+
+        $succeeded = false;
+
+        try {
+            $this->validator->validate(str_repeat('a', 1022), $schema);
+            $succeeded = true;
+        } catch (InvalidPatternException $e) {
+            self::fail(sprintf('Expected validation to pass at exact raw cap, got InvalidPatternException: %s', $e->getMessage()));
+        }
+
+        self::assertTrue($succeeded);
+    }
+
+    #[Test]
+    public function length_cap_allows_undelimited_pattern_at_1022_raw_bytes(): void
+    {
+        $schema = new Schema(type: 'string', pattern: str_repeat('a', 1022));
+
+        $succeeded = false;
+
+        try {
+            $this->validator->validate(str_repeat('a', 1022), $schema);
+            $succeeded = true;
+        } catch (InvalidPatternException $e) {
+            self::fail(sprintf('Expected validation to pass at 1022 raw bytes, got InvalidPatternException: %s', $e->getMessage()));
+        }
+
+        self::assertTrue($succeeded);
+    }
+
+    #[Test]
+    public function length_cap_allows_undelimited_pattern_at_1023_raw_bytes(): void
+    {
+        $schema = new Schema(type: 'string', pattern: str_repeat('a', 1023));
+
+        $succeeded = false;
+
+        try {
+            $this->validator->validate(str_repeat('a', 1023), $schema);
+            $succeeded = true;
+        } catch (InvalidPatternException $e) {
+            self::fail(sprintf('Expected validation to pass at 1023 raw bytes, got InvalidPatternException: %s', $e->getMessage()));
+        }
+
+        self::assertTrue($succeeded);
+    }
+
+    #[Test]
+    public function length_cap_allows_undelimited_pattern_at_exact_1024_raw_bytes(): void
+    {
+        $schema = new Schema(type: 'string', pattern: str_repeat('a', 1024));
+
+        $succeeded = false;
+
+        try {
+            $this->validator->validate(str_repeat('a', 1024), $schema);
+            $succeeded = true;
+        } catch (InvalidPatternException $e) {
+            self::fail(sprintf('Expected validation to pass at exact raw cap, got InvalidPatternException: %s', $e->getMessage()));
+        }
+
+        self::assertTrue($succeeded);
+    }
+
+    #[Test]
+    public function length_cap_rejects_undelimited_pattern_over_1024_bytes(): void
+    {
+        $schema = new Schema(type: 'string', pattern: str_repeat('a', 1025));
 
         $this->expectException(InvalidPatternException::class);
         $this->expectExceptionMessage('Pattern exceeds maximum length of 1024 bytes');

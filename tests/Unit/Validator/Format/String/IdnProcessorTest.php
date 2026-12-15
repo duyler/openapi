@@ -10,8 +10,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-use function extension_loaded;
-
 #[CoversClass(IdnProcessor::class)]
 final class IdnProcessorTest extends TestCase
 {
@@ -152,10 +150,6 @@ final class IdnProcessorTest extends TestCase
     #[Test]
     public function internationalized_hostname_validation(string|array $domain, ?bool $expected = null): void
     {
-        if (false === extension_loaded('intl')) {
-            self::markTestSkipped('ext-intl required for IDNA hostname validation');
-        }
-
         $expectedValid = $expected ?? false;
 
         self::assertSame($expectedValid, $this->processor->isInternationalizedHostname($domain));

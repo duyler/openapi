@@ -11,7 +11,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-use function extension_loaded;
 use function str_repeat;
 
 #[CoversClass(IdnHostnameValidator::class)]
@@ -60,10 +59,6 @@ final class IdnHostnameValidatorTest extends TestCase
     #[Test]
     public function valid_idn_hostname_values_pass(string $value): void
     {
-        if (false === extension_loaded('intl')) {
-            self::markTestSkipped('ext-intl required for IDNA hostname validation');
-        }
-
         $this->validator->validate($value);
 
         $this->expectNotToPerformAssertions();
@@ -121,10 +116,6 @@ final class IdnHostnameValidatorTest extends TestCase
     #[Test]
     public function invalid_idn_hostname_values_throw_exception(string $value): void
     {
-        if (false === extension_loaded('intl')) {
-            self::markTestSkipped('ext-intl required for IDNA hostname validation');
-        }
-
         $this->expectException(InvalidFormatException::class);
 
         $this->validator->validate($value);
@@ -133,10 +124,6 @@ final class IdnHostnameValidatorTest extends TestCase
     #[Test]
     public function idn_hostname_validator_accepts_unicode_hostname(): void
     {
-        if (false === extension_loaded('intl')) {
-            self::markTestSkipped('ext-intl required for IDNA hostname validation');
-        }
-
         $this->expectNotToPerformAssertions();
         $this->validator->validate('例え.テスト');
         $this->validator->validate("m\u{FC}nchen.de");

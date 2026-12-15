@@ -21,6 +21,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 use function sprintf;
+use function str_repeat;
 
 #[CoversClass(PatternPropertiesValidator::class)]
 class PatternPropertiesValidatorTest extends TestCase
@@ -330,5 +331,38 @@ class PatternPropertiesValidatorTest extends TestCase
         }
 
         self::assertSame(true, $succeeded);
+    }
+
+    #[Test]
+    public function pattern_properties_pattern_over_1024_raw_bytes_throws_invalid_pattern_exception(): void
+    {
+        $patternSchema = new Schema(type: 'string');
+        $schema = new Schema(
+            type: 'object',
+            patternProperties: [
+                '/' . str_repeat('a', 1023) . '/' => $patternSchema,
+            ],
+        );
+
+        $this->expectException(InvalidPatternException::class);
+        $this->expectExceptionMessage('Pattern exceeds maximum length of 1024 bytes');
+
+        $this->validator->validate(['name' => 'John'], $schema);
+    }
+
+    #[Test]
+    public function pattern_properties_pattern_at_1024_raw_bytes_is_accepted(): void
+    {
+        $patternSchema = new Schema(type: 'string');
+        $schema = new Schema(
+            type: 'object',
+            patternProperties: [
+                '/' . str_repeat('a', 1022) . '/' => $patternSchema,
+            ],
+        );
+
+        $this->validator->validate([str_repeat('a', 1022) => 'value'], $schema);
+
+        $this->expectNotToPerformAssertions();
     }
 }

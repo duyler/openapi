@@ -67,6 +67,10 @@ final readonly class XmlValueReader
             $result[] = $child;
         }
 
+        /**
+         * @var string $prefix
+         * @var string $namespace
+         */
         foreach ($xml->getNamespaces(true) as $prefix => $namespace) {
             if ('' === $prefix) {
                 continue;
@@ -115,6 +119,10 @@ final readonly class XmlValueReader
 
         $namespaces = $xml->getNamespaces(true);
 
+        /**
+         * @var string $prefix
+         * @var string $namespace
+         */
         foreach ($namespaces as $prefix => $namespace) {
             if ('' === $prefix) {
                 continue;
@@ -154,6 +162,10 @@ final readonly class XmlValueReader
 
         $namespaces = $xml->getNamespaces(true);
 
+        /**
+         * @var string $prefix
+         * @var string $namespace
+         */
         foreach ($namespaces as $prefix => $namespace) {
             if ('' === $prefix) {
                 continue;
@@ -186,6 +198,9 @@ final readonly class XmlValueReader
 
         $namespaces = $element->getNamespaces(true);
 
+        /**
+         * @var string $namespace
+         */
         foreach ($namespaces as $namespace) {
             $nsAttributes = $element->attributes($namespace);
             assert($nsAttributes instanceof SimpleXMLElement);
@@ -202,6 +217,9 @@ final readonly class XmlValueReader
         $hasChildren = 0 !== $children->count();
 
         if (false === $hasChildren) {
+            /**
+             * @var string $namespace
+             */
             foreach ($namespaces as $namespace) {
                 $nsChildren = $element->children($namespace);
                 assert($nsChildren instanceof SimpleXMLElement);

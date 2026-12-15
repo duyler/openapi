@@ -8,7 +8,6 @@ use Duyler\OpenApi\Validator\Exception\PregRuntimeException;
 use Duyler\OpenApi\Validator\PregExecutor;
 
 use function count;
-use function function_exists;
 use function idn_to_ascii;
 use function idn_to_utf8;
 use function intdiv;
@@ -321,16 +320,6 @@ final readonly class IdnProcessor
             }
         }
 
-        if (false === $this->isIntlAvailable()) {
-            foreach ($labels as $label) {
-                if (1 !== $this->pregExecutor->match(self::ASCII_PRINTABLE_PATTERN, $label)) {
-                    return false;
-                }
-            }
-
-            return strlen($domain) <= self::MAX_DOMAIN_LENGTH;
-        }
-
         return $this->isMappedDomainNameValid($domain);
     }
 
@@ -536,14 +525,9 @@ final readonly class IdnProcessor
         return false;
     }
 
-    private function isIntlAvailable(): bool
-    {
-        return function_exists('idn_to_ascii') && function_exists('idn_to_utf8');
-    }
-
     private function toAscii(string $domain): string|false
     {
-        if (false === $this->isIntlAvailable() || '' === $domain) {
+        if ('' === $domain) {
             return false;
         }
 
@@ -569,7 +553,7 @@ final readonly class IdnProcessor
 
     private function toUnicode(string $label): string|false
     {
-        if (false === $this->isIntlAvailable() || '' === $label) {
+        if ('' === $label) {
             return false;
         }
 
