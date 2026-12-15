@@ -804,14 +804,14 @@ String length is counted in UTF-16 code units: supplementary characters count as
 
 ### Pattern Validation
 
-All regular expressions in schemas are validated at parse time; an invalid pattern throws `InvalidPatternException`. Patterns are honoured on the `pattern`, `patternProperties`, and `propertyNames` keywords. Delimiters are added automatically, so both `^test$` and `/^test$/` work identically -- whether the pattern comes from a spec or from a `new Schema(pattern: ...)` value object.
+All regular expressions in schemas are validated at parse time; an invalid pattern throws `InvalidPatternException`. Patterns are honoured on the `pattern`, `patternProperties`, and `propertyNames` keywords. Delimiters are added automatically, so both `^test$` and `/^test$/` work identically -- whether the pattern comes from a spec or from a `new Schema(pattern: ...)` value object. Both regex surfaces -- the `pattern` keyword and `format: regex` -- share one hard limit: patterns longer than 1024 bytes are rejected (`InvalidPatternException` / `InvalidFormatException` respectively); the limit counts bytes, not characters.
 
 ### Numeric Validation
 - `minimum` / `maximum` - Range constraints
 - `exclusiveMinimum` / `exclusiveMaximum` - Exclusive ranges
 - `multipleOf` - Numeric division
 
-`multipleOf` for int64 values (e.g. snowflake IDs up to `PHP_INT_MAX`) works without ext-bcmath via pure-PHP decimal modulus; the bcmath extension is used for the faster path when available.
+`multipleOf` for int64 values (e.g. snowflake IDs up to `PHP_INT_MAX`) is computed exactly through the bcmath extension, which is a required dependency (see [Requirements](#requirements)).
 
 ### Array Validation
 - `items` / `prefixItems` - Array item validation
@@ -1112,7 +1112,7 @@ The following format validators are included:
 | `iri-reference` | Absolute or relative IRI (RFC 3987) | `/path`, `//host/path`, `?q=1` |
 | `uri-reference` | Absolute or relative URI (RFC 3986 No.4.1) | `/path`, `//host/path`, `?q=1`, `#frag` |
 | `uri-template` | URI Template (RFC 6570, balanced expressions) | `https://api.example.com/users/{userId}` |
-| `regex` | Regular expression pattern (ECMA-262 syntax via PCRE) | `^[a-z]+$` |
+| `regex` | Regular expression pattern (PCRE dialect; ECMA-262 conformance not provided) | `^[a-z]+$` |
 
 > The `time` format requires a UTC offset per RFC 3339 No.5.6 (`Z`, `+HH:MM`, or `-HH:MM`). Time strings without an offset (e.g., `10:30:00`) are rejected with `InvalidFormatException`.
 
@@ -1372,16 +1372,9 @@ Unknown schema keywords are rejected at `build()` time by default: any keyword o
 
 `withFormatAssertionMode()` selects between `FormatAssertionMode::Assertion` (formats are asserted; the package default) and `FormatAssertionMode::Annotation` (formats are collected as validation annotations and never asserted, matching the JSON Schema 2020-12 annotation default of No.7.2.2). The Assertion default is a deliberate package profile for an HTTP contract validator -- it deviates from the spec's annotation-by-default recommendation, and `Annotation` is available when strict conformance is required. In both modes the applied format is recorded in the run annotations, and `enableStrictFormats()` additionally rejects unknown format tokens (assertion mode only). The builtin format validators conform to the official draft 2020-12 format test suite (all twenty vendored `optional/format/*` sections except `ecmascript-regex` (PCRE/ECMA-262 engine boundary)), and the suite's `format.json` annotation profile is fully green under `FormatAssertionMode::Annotation`.
 
-### Format validation without ext-intl
-
-The `hostname` and `idn-hostname` formats delegate UTS#46 IDNA2008 mapping and validity checks to ICU (ext-intl) via `IdnProcessor`. When the extension is absent, validation fails closed instead of passing input through unchecked:
-
-- `idn-hostname` rejects non-ASCII input and Punycode (`xn--`) A-labels (A-label verification requires ICU decode/encode round-trips); only plain LDH ASCII labels can be validated.
-- `hostname` rejects `xn--` A-labels for the same reason; plain ASCII LDH hostnames remain fully validated (RFC 1034/1123 rules are ICU-independent).
-
-`idn-email` and `email` do not use ICU at all -- they are pure-PHP RFC 5321/6531 implementations. Install ext-intl in production when schemas declare `idn-hostname` (or `hostname` with A-labels) to get full RFC 5891/5892 validation.
-
 ### `hostname` A-label verification and the frozen RFC 5892 code-point table
+
+The `hostname` and `idn-hostname` formats delegate UTS#46 IDNA2008 mapping and validity checks to ICU (ext-intl, a required dependency) via `IdnProcessor`.
 
 A-label verification (`xn--` labels) in `hostname`/`idn-hostname` checks the decoded U-label against a frozen RFC 5892 Appendix B.1 PVALID table derived from Unicode 5.2 -- the version the RFC was published with -- while ICU (ext-intl) validates U-labels against the current Unicode version. Code points assigned after Unicode 5.2 are therefore treated as DISALLOWED by the A-label check, even when modern ICU accepts the corresponding U-label: an A-label whose U-label contains such a newer code point is rejected while the equivalent U-label form may pass. This asymmetry is deliberate conservatism (fail closed) -- trusting the ICU verdict over the frozen table would require overriding a spec-frozen table at runtime and was considered riskier than rejecting rarely used recently assigned code points. Domains composed of pre-Unicode-5.2 code points validate identically in both forms.
 
@@ -1482,7 +1475,12 @@ By default, credential failures return a generic message (`'Authentication requi
 ## Requirements
 
 - **PHP 8.4 or higher** - Uses modern PHP features (readonly classes, match expressions, etc.)
-- **ext-intl (recommended)** - Enables full UTS#46 IDNA2008 validation for `idn-hostname` and Punycode (`xn--`) A-label verification for `hostname`/`idn-hostname`. Without it those validators fail closed: non-ASCII input and A-labels are rejected instead of accepted unchecked (see [Feature Coverage](#feature-coverage)).
+- **ext-bcmath** - Exact `multipleOf` arithmetic for large numbers (int64, snowflake IDs)
+- **ext-ctype** - Character-type checks in pattern validation and parsing paths
+- **ext-intl** - IDNA/UTS#46 mapping and validation for `hostname` and `idn-hostname`
+- **ext-libxml** - Secure parsing of XML request bodies
+- **ext-simplexml** - XML document representation for XML request bodies
+- **ext-mbstring** - UTF-8 string handling
 - **PSR-7 HTTP message** - `psr/http-message ^2.0`. Use any PSR-7 implementation (`nyholm/psr7`, `guzzle/psr7`, `laminas/laminas-diactoros`).
 - **PSR-6 cache** - `psr/cache ^3.0` (e.g., `symfony/cache`, `cache/cache`)
 - **PSR-14 events** - `psr/event-dispatcher ^1.0` (e.g., `symfony/event-dispatcher`)

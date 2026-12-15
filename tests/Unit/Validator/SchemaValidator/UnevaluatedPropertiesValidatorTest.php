@@ -9,6 +9,7 @@ use Duyler\OpenApi\Schema\Model\Schema;
 use Duyler\OpenApi\Validator\Schema\StatelessValidatorRegistry;
 use Duyler\OpenApi\Validator\Error\Internal\ValidationContextInit;
 use Duyler\OpenApi\Validator\Error\ValidationContext;
+use Duyler\OpenApi\Validator\Exception\InvalidPatternException;
 use Duyler\OpenApi\Validator\Exception\TypeMismatchError;
 use Duyler\OpenApi\Validator\Exception\UnevaluatedPropertyError;
 use Duyler\OpenApi\Validator\Exception\ValidationException;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 use function sprintf;
+use function str_repeat;
 
 #[CoversClass(UnevaluatedPropertiesValidator::class)]
 class UnevaluatedPropertiesValidatorTest extends TestCase
@@ -844,6 +846,51 @@ class UnevaluatedPropertiesValidatorTest extends TestCase
         }
 
         self::assertNotNull($caught, 'The failed branch (string vs integer) must not annotate properties for the parent unevaluatedProperties:false');
+    }
+
+    #[Test]
+    public function pattern_properties_pattern_over_1024_raw_bytes_throws_invalid_pattern_exception(): void
+    {
+        $patternSchema = new Schema(type: 'string');
+        $schema = new Schema(
+            type: 'object',
+            properties: [
+                'name' => new Schema(type: 'string'),
+            ],
+            patternProperties: [
+                '/' . str_repeat('a', 1023) . '/' => $patternSchema,
+            ],
+            unevaluatedProperties: false,
+        );
+
+        $this->expectException(InvalidPatternException::class);
+        $this->expectExceptionMessage('Pattern exceeds maximum length of 1024 bytes');
+
+        $this->validator->validate(['name' => 'John', 'extra' => 'data'], $schema);
+    }
+
+    #[Test]
+    public function pattern_properties_pattern_at_1024_raw_bytes_is_accepted(): void
+    {
+        $patternSchema = new Schema(type: 'string');
+        $schema = new Schema(
+            type: 'object',
+            patternProperties: [
+                '/' . str_repeat('a', 1022) . '/' => $patternSchema,
+            ],
+            unevaluatedProperties: false,
+        );
+
+        $succeeded = false;
+
+        try {
+            $this->validator->validate([str_repeat('a', 1022) => 'value'], $schema);
+            $succeeded = true;
+        } catch (RuntimeException $e) {
+            self::fail(sprintf('Expected validation to pass, got: %s', $e->getMessage()));
+        }
+
+        self::assertSame(true, $succeeded);
     }
 
     private function rootValidator(): SchemaValidatorInterface

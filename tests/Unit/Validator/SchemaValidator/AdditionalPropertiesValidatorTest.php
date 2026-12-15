@@ -10,6 +10,7 @@ use Duyler\OpenApi\Validator\Dto\SchemaValidatorDependencies;
 
 use Duyler\OpenApi\Schema\Model\Schema;
 use Duyler\OpenApi\Validator\Exception\AdditionalPropertyError;
+use Duyler\OpenApi\Validator\Exception\InvalidPatternException;
 use Duyler\OpenApi\Validator\Exception\MaxLengthError;
 use Duyler\OpenApi\Validator\Schema\StatelessValidatorRegistry;
 use Duyler\OpenApi\Validator\Exception\ValidationException;
@@ -18,6 +19,8 @@ use Duyler\OpenApi\Validator\ValidatorPool;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+
+use function str_repeat;
 
 #[CoversClass(AdditionalPropertiesValidator::class)]
 class AdditionalPropertiesValidatorTest extends TestCase
@@ -214,6 +217,49 @@ class AdditionalPropertiesValidatorTest extends TestCase
         );
 
         $this->validator->validate(['id' => 1], $schema);
+
+        $this->expectNotToPerformAssertions();
+    }
+
+    #[Test]
+    public function pattern_properties_pattern_over_1024_raw_bytes_throws_invalid_pattern_exception(): void
+    {
+        $nameSchema = new Schema(type: 'string');
+        $patternSchema = new Schema(type: 'string');
+        $schema = new Schema(
+            type: 'object',
+            properties: [
+                'name' => $nameSchema,
+            ],
+            patternProperties: [
+                '/' . str_repeat('a', 1023) . '/' => $patternSchema,
+            ],
+            additionalProperties: false,
+        );
+
+        $this->expectException(InvalidPatternException::class);
+        $this->expectExceptionMessage('Pattern exceeds maximum length of 1024 bytes');
+
+        $this->validator->validate(['name' => 'John', 'extra' => 'data'], $schema);
+    }
+
+    #[Test]
+    public function pattern_properties_pattern_at_1024_raw_bytes_is_accepted(): void
+    {
+        $nameSchema = new Schema(type: 'string');
+        $patternSchema = new Schema(type: 'string');
+        $schema = new Schema(
+            type: 'object',
+            properties: [
+                'name' => $nameSchema,
+            ],
+            patternProperties: [
+                '/' . str_repeat('a', 1022) . '/' => $patternSchema,
+            ],
+            additionalProperties: false,
+        );
+
+        $this->validator->validate(['name' => 'John', str_repeat('a', 1022) => 'value'], $schema);
 
         $this->expectNotToPerformAssertions();
     }

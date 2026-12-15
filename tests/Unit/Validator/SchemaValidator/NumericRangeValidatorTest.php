@@ -22,15 +22,12 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionMethod;
 use RuntimeException;
 
-use function extension_loaded;
 use function sprintf;
 
 use const INF;
 use const PHP_INT_MAX;
-use const PHP_INT_MIN;
 use const NAN;
 
 #[CoversClass(NumericRangeValidator::class)]
@@ -572,7 +569,7 @@ class NumericRangeValidatorTest extends TestCase
     }
 
     #[Test]
-    public function multiple_of_large_integer_with_float_step_passes_with_or_without_bcmath(): void
+    public function multiple_of_large_integer_with_float_step_passes(): void
     {
         $schema = new Schema(type: 'integer', multipleOf: 0.0001);
 
@@ -580,30 +577,13 @@ class NumericRangeValidatorTest extends TestCase
             $this->validator->validate(PHP_INT_MAX, $schema);
         } catch (RuntimeException $e) {
             self::fail(sprintf(
-                'Expected PHP_INT_MAX to pass multipleOf:0.0001 (bcmath=%s), got %s: %s',
-                extension_loaded('bcmath') ? 'on' : 'off',
+                'Expected PHP_INT_MAX to pass multipleOf:0.0001, got %s: %s',
                 $e::class,
                 $e->getMessage(),
             ));
         }
 
         self::expectNotToPerformAssertions();
-    }
-
-    #[Test]
-    public function multiple_of_snowflake_id_passes_via_pure_php_string_modulus(): void
-    {
-        $method = new ReflectionMethod($this->validator, 'isBigIntMultipleOfString');
-
-        self::assertTrue($method->invoke($this->validator, 1234567890123456789, 0.01));
-        self::assertTrue($method->invoke($this->validator, 1234567890123456789, 0.001));
-        self::assertTrue($method->invoke($this->validator, PHP_INT_MAX, 0.0001));
-        self::assertTrue($method->invoke($this->validator, PHP_INT_MIN, 0.0001));
-        self::assertTrue($method->invoke($this->validator, 1234567890123456789, 1.5));
-        self::assertFalse($method->invoke($this->validator, 1234567890123456788, 1.5));
-        self::assertFalse($method->invoke($this->validator, 7, 0.3));
-        self::assertTrue($method->invoke($this->validator, -6, 1.5));
-        self::assertFalse($method->invoke($this->validator, -7, 1.5));
     }
 
     #[Test]
@@ -634,37 +614,15 @@ class NumericRangeValidatorTest extends TestCase
                 $expected,
                 $actual,
                 sprintf(
-                    'data=%d multipleOf=%s expected=%s got=%s (bcmath=%s, %s)',
+                    'data=%d multipleOf=%s expected=%s got=%s: %s',
                     $data,
                     $multipleOf,
                     $expected ? 'pass' : 'fail',
                     $actual ? 'pass' : 'fail',
-                    extension_loaded('bcmath') ? 'on' : 'off',
                     $caught?->getMessage() ?? '',
                 ),
             );
         }
-    }
-
-    /**
-     * @requires extension bcmath
-     */
-    #[Test]
-    public function multiple_of_snowflake_id_bcmath_path_parity_with_pure_php_path(): void
-    {
-        $schema = new Schema(type: 'integer', multipleOf: 0.001);
-
-        try {
-            $this->validator->validate(1234567890123456789, $schema);
-        } catch (RuntimeException $e) {
-            self::fail(sprintf(
-                'bcmath path expected to pass for 1234567890123456789 % 0.001, got: %s',
-                $e->getMessage(),
-            ));
-        }
-
-        $method = new ReflectionMethod($this->validator, 'isBigIntMultipleOfString');
-        self::assertTrue($method->invoke($this->validator, 1234567890123456789, 0.001));
     }
 
     #[Test]

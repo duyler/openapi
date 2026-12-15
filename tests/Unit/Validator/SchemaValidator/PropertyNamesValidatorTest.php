@@ -20,6 +20,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+use function str_repeat;
+
 #[CoversClass(PropertyNamesValidator::class)]
 class PropertyNamesValidatorTest extends TestCase
 {
@@ -209,5 +211,34 @@ class PropertyNamesValidatorTest extends TestCase
         $this->expectException(PatternMismatchError::class);
 
         $this->validator->validate(['1invalid' => 1], $schema);
+    }
+
+    #[Test]
+    public function property_names_pattern_over_1024_raw_bytes_throws_invalid_pattern_exception(): void
+    {
+        $nameSchema = new Schema(type: 'string', pattern: '/' . str_repeat('a', 1023) . '/');
+        $schema = new Schema(
+            type: 'object',
+            propertyNames: $nameSchema,
+        );
+
+        $this->expectException(InvalidPatternException::class);
+        $this->expectExceptionMessage('Pattern exceeds maximum length of 1024 bytes');
+
+        $this->validator->validate(['name' => 'John'], $schema);
+    }
+
+    #[Test]
+    public function property_names_pattern_at_1024_raw_bytes_is_accepted(): void
+    {
+        $nameSchema = new Schema(type: 'string', pattern: '/' . str_repeat('a', 1022) . '/');
+        $schema = new Schema(
+            type: 'object',
+            propertyNames: $nameSchema,
+        );
+
+        $this->validator->validate([str_repeat('a', 1022) => 'value'], $schema);
+
+        $this->expectNotToPerformAssertions();
     }
 }

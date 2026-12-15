@@ -15,7 +15,7 @@ php vendor/bin/phpunit tests/Unit
 make coverage
 ```
 
-The test suite must produce a clean run: zero incomplete, deprecated, risky, or warning outcomes (enforced by the `failOn*` attributes in `phpunit.xml`). Skips are limited to explicitly excluded sections of the vendored JSON-Schema-Test-Suite; a failing test must not be skipped. If the environment cannot support a full run (see [Vendored test fixtures](#vendored-test-fixtures) for the requirements), the run must fail with a stated reason instead of skipping tests silently. Exclude lists for individual tests or environments are not maintained.
+The test suite must produce a clean run by definition: zero skipped, incomplete, deprecated, risky, or warning outcomes (enforced by the `failOn*` attributes in `phpunit.xml`, including `failOnSkipped="true"`). The excluded sections of the vendored JSON-Schema-Test-Suite do not generate test cases at all (see [Vendored test fixtures](#vendored-test-fixtures)); a failing test must not be skipped. If the environment cannot support a full run (see [Vendored test fixtures](#vendored-test-fixtures) for the requirements), the run must fail with a stated reason instead of skipping tests silently. Exclude lists for individual tests or environments are not maintained.
 
 ## Code Style
 
@@ -56,7 +56,9 @@ The metaschema pin is commit `f6fbd1936dd8a12c5f511bd77baf222e4515356e` of json-
 
 The `COMMIT` argument goes through a commit sha format guard: the check verifies the format (40 lowercase hex characters), not a content checksum. The integrity of the vendored content rests on the git history of the fixtures and on the SHA256SUMS verification for the metaschema.
 
-A full suite run requires the ext-intl extension, `proc_open` allowed in the PHP configuration, and the dev dependencies installed (`composer install`). The make targets run inside Docker (image `duyler/php-zts:8.5`).
+Two suite sections, `optional/ecmascript-regex.json` and `optional/format/ecmascript-regex.json`, are classified `EXCLUDED` permanently: the package engine is the PCRE dialect, and ECMA-262 conformance is not provided. Excluded sections do not generate test cases. The `ACTIVE_SECTIONS` / `PENDING_SECTIONS` / `EXCLUDED_SECTIONS` classification in `tests/Integration/JsonSchemaSuite/JsonSchemaSuiteTest.php` is part of the re-pin mechanics: sections added upstream are classified the same way when the vendored pin is updated. Excluded sections stay excluded permanently: ECMA-262 conformance is not provided and will not be added.
+
+A full suite run requires the extensions declared in `composer.json` (composer refuses the install when any of them is missing), `proc_open` allowed in the PHP configuration, and the dev dependencies installed (`composer install`). The make targets run inside Docker (image `duyler/php-zts:8.5`).
 
 To update the vendored fixtures:
 

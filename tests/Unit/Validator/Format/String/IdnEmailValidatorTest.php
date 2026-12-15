@@ -11,7 +11,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-use function extension_loaded;
 use function sprintf;
 
 #[CoversClass(IdnEmailValidator::class)]
@@ -46,10 +45,6 @@ final class IdnEmailValidatorTest extends TestCase
     #[Test]
     public function valid_idn_email_values_pass(string $value): void
     {
-        if (false === extension_loaded('intl')) {
-            self::markTestSkipped('ext-intl required for SMTPUTF8 (RFC 6531) validation');
-        }
-
         $this->validator->validate($value);
 
         $this->expectNotToPerformAssertions();
@@ -85,10 +80,6 @@ final class IdnEmailValidatorTest extends TestCase
     #[Test]
     public function invalid_idn_email_values_throw_exception(int|string $value): void
     {
-        if (false === extension_loaded('intl')) {
-            self::markTestSkipped('ext-intl required for SMTPUTF8 (RFC 6531) validation');
-        }
-
         $this->expectException(InvalidFormatException::class);
 
         $this->validator->validate($value);
@@ -97,10 +88,6 @@ final class IdnEmailValidatorTest extends TestCase
     #[Test]
     public function idn_email_validator_accepts_unicode_email(): void
     {
-        if (false === extension_loaded('intl')) {
-            self::markTestSkipped('ext-intl required for SMTPUTF8 (RFC 6531) validation');
-        }
-
         $this->expectNotToPerformAssertions();
 
         $this->validator->validate("\u{7528}\u{6237}@\u{4f8b}\u{5b50}.\u{5e7f}\u{544a}");
