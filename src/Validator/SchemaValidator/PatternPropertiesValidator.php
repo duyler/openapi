@@ -16,8 +16,17 @@ use function array_keys;
 use function is_string;
 use function sprintf;
 
-final readonly class PatternPropertiesValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class PatternPropertiesValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_APPLICATOR];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

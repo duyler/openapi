@@ -1127,4 +1127,70 @@ final class SchemaSiblingMergerTest extends TestCase
 
         self::assertSame(['first' => 'sibling'], $merged->examples);
     }
+
+    #[Test]
+    public function merge_target_side_dialect_takes_resolved_target_when_both_declared(): void
+    {
+        $resolved = new Schema(jsonSchemaDialect: 'https://json-schema.org/draft/2019-09/schema');
+        $sibling = new Schema(jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema');
+
+        $merged = new SchemaSiblingMerger()->mergeTargetSide($resolved, $sibling);
+
+        self::assertSame('https://json-schema.org/draft/2019-09/schema', $merged->jsonSchemaDialect);
+    }
+
+    #[Test]
+    public function merge_target_side_dialect_takes_resolved_target_when_sibling_historic(): void
+    {
+        $resolved = new Schema(jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema');
+        $sibling = new Schema(jsonSchemaDialect: 'https://json-schema.org/draft/2019-09/schema');
+
+        $merged = new SchemaSiblingMerger()->mergeTargetSide($resolved, $sibling);
+
+        self::assertSame('https://json-schema.org/draft/2020-12/schema', $merged->jsonSchemaDialect);
+    }
+
+    #[Test]
+    public function merge_target_side_dialect_inherits_sibling_when_resolved_null(): void
+    {
+        $resolved = new Schema();
+        $sibling = new Schema(jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema');
+
+        $merged = new SchemaSiblingMerger()->mergeTargetSide($resolved, $sibling);
+
+        self::assertSame('https://json-schema.org/draft/2020-12/schema', $merged->jsonSchemaDialect);
+    }
+
+    #[Test]
+    public function merge_target_side_dialect_takes_resolved_when_sibling_null(): void
+    {
+        $resolved = new Schema(jsonSchemaDialect: 'https://json-schema.org/draft/2019-09/schema');
+        $sibling = new Schema();
+
+        $merged = new SchemaSiblingMerger()->mergeTargetSide($resolved, $sibling);
+
+        self::assertSame('https://json-schema.org/draft/2019-09/schema', $merged->jsonSchemaDialect);
+    }
+
+    #[Test]
+    public function merge_target_side_dialect_null_when_both_null(): void
+    {
+        $resolved = new Schema();
+        $sibling = new Schema();
+
+        $merged = new SchemaSiblingMerger()->mergeTargetSide($resolved, $sibling);
+
+        self::assertNull($merged->jsonSchemaDialect);
+    }
+
+    #[Test]
+    public function merge_dialect_takes_resolved_target_when_both_declared(): void
+    {
+        $resolved = new Schema(jsonSchemaDialect: 'https://json-schema.org/draft/2019-09/schema');
+        $sibling = new Schema(jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema');
+
+        $merged = new SchemaSiblingMerger()->merge($resolved, $sibling);
+
+        self::assertSame('https://json-schema.org/draft/2019-09/schema', $merged->jsonSchemaDialect);
+    }
 }

@@ -18,8 +18,17 @@ use Override;
 use function array_key_exists;
 use function sprintf;
 
-final readonly class PropertiesValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class PropertiesValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_APPLICATOR];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

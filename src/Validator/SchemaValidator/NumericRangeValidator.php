@@ -36,7 +36,7 @@ use function str_starts_with;
 use function strlen;
 use function substr;
 
-final readonly class NumericRangeValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class NumericRangeValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
     private const float RELATIVE_EPSILON_FACTOR = 1e-9;
 
@@ -45,6 +45,15 @@ final readonly class NumericRangeValidator extends AbstractSchemaValidator imple
     private const int MULTIPLEOF_STRING_PRECISION = 14;
 
     private const int MAX_DECIMAL_SUBTRACTIONS_PER_DIGIT = 10;
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_VALIDATION];
+    }
 
     #[Override]
     public function isApplicable(Schema $schema): bool

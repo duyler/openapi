@@ -13,8 +13,17 @@ use Override;
 use function array_key_exists;
 use function sprintf;
 
-final readonly class DeprecatedValidator extends AbstractSchemaValidator
+final readonly class DeprecatedValidator extends AbstractSchemaValidator implements VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_META_DATA];
+    }
+
     #[Override]
     public function validate(mixed $data, Schema $schema, ?ValidationContext $context = null): void
     {

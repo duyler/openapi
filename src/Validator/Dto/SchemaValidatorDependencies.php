@@ -21,6 +21,7 @@ use Duyler\OpenApi\Validator\PregExecutor;
 use Duyler\OpenApi\Validator\Request\QueryParser;
 use Duyler\OpenApi\Validator\Schema\Internal\CustomKeywordValidatorAdapter;
 use Duyler\OpenApi\Validator\Schema\Internal\KeywordValidatorAdapter;
+use Duyler\OpenApi\Validator\Schema\Internal\SchemaDialectResolver;
 use Duyler\OpenApi\Validator\Schema\KeywordValidatorInterface;
 use Duyler\OpenApi\Validator\Schema\KeywordValidatorRegistry;
 use Duyler\OpenApi\Validator\Schema\RegexValidator;
@@ -68,6 +69,8 @@ final class SchemaValidatorDependencies
     private ?SchemaValidatorInterface $statelessRoot = null;
 
     private ?KeywordValidatorRegistry $keywordValidators = null;
+
+    private ?SchemaDialectResolver $dialectResolver = null;
 
     /**
      * @param KeywordValidatorRegistry|null $customKeywordValidators
@@ -140,7 +143,11 @@ final class SchemaValidatorDependencies
     public function rootStatelessValidator(): SchemaValidatorInterface
     {
         return $this->statelessRoot ??= $this->wrapRefResolution(
-            new StatelessValidatorDispatcher($this->createFullList(), $this->pool),
+            new StatelessValidatorDispatcher(
+                $this->createFullList(),
+                $this->pool,
+                $this->schemaDialectResolver(),
+            ),
         );
     }
 
@@ -159,6 +166,11 @@ final class SchemaValidatorDependencies
         $this->rootSchemaValidators[$document] = $validator;
 
         return $validator;
+    }
+
+    public function schemaDialectResolver(): SchemaDialectResolver
+    {
+        return $this->dialectResolver ??= new SchemaDialectResolver($this->refResolver, $this->document);
     }
 
     private function wrapRefResolution(SchemaValidatorInterface $validator): SchemaValidatorInterface

@@ -24,6 +24,7 @@ final class JsonSchemaSuiteTest extends TestCase
     public const array ACTIVE_SECTIONS = [
         'const.json',
         'default.json',
+        'defs.json',
         'dependentRequired.json',
         'dependentSchemas.json',
         'maximum.json',
@@ -97,13 +98,11 @@ final class JsonSchemaSuiteTest extends TestCase
         'optional/bignum.json',
         'optional/float-overflow.json',
         'optional/non-bmp-regex.json',
+        'optional/cross-draft.json',
+        'vocabulary.json',
     ];
 
-    public const array PENDING_SECTIONS = [
-        'defs.json' => 'FS-40',
-        'vocabulary.json' => 'FS-40',
-        'optional/cross-draft.json' => 'FS-40',
-    ];
+    public const array PENDING_SECTIONS = [];
 
     public const array EXCLUDED_SECTIONS = [
         'optional/ecmascript-regex.json',

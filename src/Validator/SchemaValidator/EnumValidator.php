@@ -11,7 +11,7 @@ use Duyler\OpenApi\Validator\Exception\EnumError;
 use Duyler\OpenApi\Validator\Schema\JsonEquals;
 use Override;
 
-final readonly class EnumValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class EnumValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
     private readonly EnumScalarCache $scalarCache;
 
@@ -19,6 +19,15 @@ final readonly class EnumValidator extends AbstractSchemaValidator implements Ke
     {
         parent::__construct($dependencies);
         $this->scalarCache = new EnumScalarCache();
+    }
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_VALIDATION];
     }
 
     #[Override]

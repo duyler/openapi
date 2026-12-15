@@ -17,9 +17,18 @@ use function array_is_list;
 use function count;
 use function is_array;
 
-final readonly class ObjectLengthValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class ObjectLengthValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
     use LengthValidationTrait;
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_VALIDATION];
+    }
 
     #[Override]
     public function isApplicable(Schema $schema): bool

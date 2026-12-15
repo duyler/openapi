@@ -261,6 +261,7 @@ final readonly class ValidationStack
         return new StatelessValidatorDispatcher(
             validators: $this->schemaValidatorDependencies->createFullList(),
             pool: $this->pool,
+            dialectResolver: $this->schemaValidatorDependencies->schemaDialectResolver(),
         );
     }
 

@@ -125,7 +125,7 @@ final readonly class SchemaSiblingMerger
             contentEncoding: $sibling->contentEncoding ?? $resolved->contentEncoding,
             contentMediaType: $sibling->contentMediaType ?? $resolved->contentMediaType,
             contentSchema: $bound['contentSchema'],
-            jsonSchemaDialect: $sibling->jsonSchemaDialect ?? $resolved->jsonSchemaDialect,
+            jsonSchemaDialect: $resolved->jsonSchemaDialect ?? $sibling->jsonSchemaDialect,
             xml: $sibling->xml ?? $resolved->xml,
             id: $resolved->id,
             anchor: $resolved->anchor,

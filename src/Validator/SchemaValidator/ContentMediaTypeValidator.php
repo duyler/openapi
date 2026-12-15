@@ -15,7 +15,7 @@ use Override;
 use function is_string;
 use function sprintf;
 
-final readonly class ContentMediaTypeValidator implements KeywordApplicable
+final readonly class ContentMediaTypeValidator implements KeywordApplicable, VocabularyAware
 {
     private readonly ContentAssertionPipeline $pipeline;
 
@@ -23,6 +23,15 @@ final readonly class ContentMediaTypeValidator implements KeywordApplicable
         private readonly SchemaValidatorDependencies $dependencies,
     ) {
         $this->pipeline = new ContentAssertionPipeline($dependencies);
+    }
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_CONTENT];
     }
 
     #[Override]

@@ -20,8 +20,17 @@ use function assert;
 use function is_string;
 use function is_bool;
 
-final readonly class UnevaluatedPropertiesValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class UnevaluatedPropertiesValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_UNEVALUATED];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

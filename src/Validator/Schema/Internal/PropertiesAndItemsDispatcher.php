@@ -54,10 +54,16 @@ final class PropertiesAndItemsDispatcher
     {
         $errors = [];
 
-        /** @var list<SchemaValidatorInterface> $validators */
-        $validators = $this->applicableStatelessValidators[$schema]
-            ?? $this->computeApplicableStatelessValidators($schema);
-        $this->applicableStatelessValidators[$schema] = $validators;
+        $dialect = $context->currentDialect();
+
+        if ($dialect->isFull()) {
+            /** @var list<SchemaValidatorInterface> $validators */
+            $validators = $this->applicableStatelessValidators[$schema]
+                ?? $this->computeApplicableStatelessValidators($schema, $dialect);
+            $this->applicableStatelessValidators[$schema] = $validators;
+        } else {
+            $validators = $this->computeApplicableStatelessValidators($schema, $dialect);
+        }
 
         foreach ($validators as $validator) {
             try {
@@ -80,11 +86,12 @@ final class PropertiesAndItemsDispatcher
     /**
      * @return list<SchemaValidatorInterface>
      */
-    private function computeApplicableStatelessValidators(Schema $schema): array
+    private function computeApplicableStatelessValidators(Schema $schema, SchemaDialect $dialect): array
     {
         return ApplicableValidators::filter(
             $this->dependencies->statelessValidators->getValidators(),
             $schema,
+            $dialect,
         );
     }
 }

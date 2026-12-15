@@ -18,8 +18,17 @@ use Override;
 use function sprintf;
 use function is_bool;
 
-final readonly class IfThenElseValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class IfThenElseValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_APPLICATOR];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

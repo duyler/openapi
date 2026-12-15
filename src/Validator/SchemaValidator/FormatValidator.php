@@ -19,7 +19,7 @@ use function is_scalar;
 use function is_string;
 use function sprintf;
 
-final readonly class FormatValidator implements KeywordApplicable
+final readonly class FormatValidator implements KeywordApplicable, VocabularyAware
 {
     private const string DOMAIN_STRING = 'string';
 
@@ -30,6 +30,15 @@ final readonly class FormatValidator implements KeywordApplicable
     public function __construct(
         private readonly SchemaValidatorDependencies $dependencies,
     ) {}
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_FORMAT_ANNOTATION, VocabularyAware::VOCAB_FORMAT_ASSERTION];
+    }
 
     #[Override]
     public function isApplicable(Schema $schema): bool

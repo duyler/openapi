@@ -46,9 +46,9 @@ final class ResourceFieldsParsingSmokeTest extends TestCase
     }
 
     #[Test]
-    public function defs_section_stays_pending_for_resolution_task(): void
+    public function defs_section_is_active(): void
     {
-        self::assertArrayHasKey('defs.json', JsonSchemaSuiteTest::PENDING_SECTIONS);
-        self::assertArrayNotHasKey('defs.json', JsonSchemaSuiteTest::ACTIVE_SECTIONS);
+        self::assertContains('defs.json', JsonSchemaSuiteTest::ACTIVE_SECTIONS);
+        self::assertArrayNotHasKey('defs.json', JsonSchemaSuiteTest::PENDING_SECTIONS);
     }
 }

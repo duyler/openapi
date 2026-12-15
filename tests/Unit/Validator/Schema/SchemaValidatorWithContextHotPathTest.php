@@ -12,6 +12,7 @@ use Duyler\OpenApi\Validator\Dto\ValidatorConfiguration;
 use Duyler\OpenApi\Validator\Format\BuiltinFormats;
 use Duyler\OpenApi\Validator\Schema\RefResolver;
 use Duyler\OpenApi\Validator\Schema\SchemaValidatorWithContext;
+use Duyler\OpenApi\Validator\Schema\Internal\SchemaDialect;
 use Duyler\OpenApi\Validator\Schema\StatelessValidatorRegistry;
 use Duyler\OpenApi\Validator\ValidatorPool;
 use PHPUnit\Framework\Attributes\Test;
@@ -110,7 +111,7 @@ final class SchemaValidatorWithContextHotPathTest extends TestCase
         $dispatcher = $dispatcherProperty->getValue($rootValidator);
 
         $reflection = new ReflectionMethod($dispatcher, 'computeApplicableStatelessValidators');
-        $validators = $reflection->invoke($dispatcher, new Schema(type: 'string'));
+        $validators = $reflection->invoke($dispatcher, new Schema(type: 'string'), SchemaDialect::full());
 
         $keywords = [];
         foreach ($validators as $validator) {
@@ -151,6 +152,7 @@ final class SchemaValidatorWithContextHotPathTest extends TestCase
         $validators = $reflection->invoke(
             $dispatcher,
             new Schema(type: 'string', minLength: 3),
+            SchemaDialect::full(),
         );
 
         $keywords = [];

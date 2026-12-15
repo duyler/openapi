@@ -20,8 +20,17 @@ use function count;
 use function is_bool;
 use function is_int;
 
-final readonly class UnevaluatedItemsValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class UnevaluatedItemsValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_UNEVALUATED];
+    }
+
     #[Override]
     public function isApplicable(Schema $schema): bool
     {

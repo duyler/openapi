@@ -11,6 +11,7 @@ use Duyler\OpenApi\Validator\Exception\AbstractValidationError;
 use Duyler\OpenApi\Validator\Exception\InvalidDataTypeException;
 use Duyler\OpenApi\Validator\Exception\InvalidFormatException;
 use Duyler\OpenApi\Validator\Exception\ValidationException;
+use Duyler\OpenApi\Validator\Schema\Internal\SchemaDialect;
 use Duyler\OpenApi\Validator\Schema\JsonShape;
 use Duyler\OpenApi\Validator\Schema\SchemaValueNormalizer;
 use Duyler\OpenApi\Validator\SchemaValidator\Internal\ItemValidationExceptionTrait;
@@ -20,14 +21,25 @@ use Override;
 use function count;
 use function min;
 
-final readonly class PrefixItemsValidator extends AbstractSchemaValidator implements KeywordApplicable
+final readonly class PrefixItemsValidator extends AbstractSchemaValidator implements KeywordApplicable, VocabularyAware
 {
     use ItemValidationExceptionTrait;
+
+    /**
+     * @return list<string>
+     */
+    #[Override]
+    public function vocabularyUris(): array
+    {
+        return [VocabularyAware::VOCAB_APPLICATOR];
+    }
 
     #[Override]
     public function isApplicable(Schema $schema): bool
     {
-        return null !== $schema->prefixItems && [] !== $schema->prefixItems;
+        return null !== $schema->prefixItems
+            && [] !== $schema->prefixItems
+            && false === SchemaDialect::isPrefixItemsUnknownIn($schema->jsonSchemaDialect);
     }
 
     #[Override]

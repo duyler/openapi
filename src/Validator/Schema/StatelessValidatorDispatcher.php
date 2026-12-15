@@ -8,6 +8,8 @@ use Duyler\OpenApi\Schema\Model\Schema;
 use Duyler\OpenApi\Validator\Error\Internal\ValidationContextInit;
 use Duyler\OpenApi\Validator\Error\ValidationContext;
 use Duyler\OpenApi\Validator\Schema\Internal\ApplicableValidators;
+use Duyler\OpenApi\Validator\Schema\Internal\SchemaDialect;
+use Duyler\OpenApi\Validator\Schema\Internal\SchemaDialectResolver;
 use Duyler\OpenApi\Validator\SchemaValidator\SchemaValidatorInterface;
 use Duyler\OpenApi\Validator\ValidatorPool;
 use Override;
@@ -24,6 +26,7 @@ final class StatelessValidatorDispatcher implements SchemaValidatorInterface
     public function __construct(
         private readonly array $validators,
         private readonly ValidatorPool $pool,
+        private readonly ?SchemaDialectResolver $dialectResolver = null,
     ) {
         /** @var WeakMap<Schema, list<SchemaValidatorInterface>> $applicableValidators */
         $applicableValidators = new WeakMap();
@@ -46,8 +49,21 @@ final class StatelessValidatorDispatcher implements SchemaValidatorInterface
         try {
             $context->annotateSchemaExtras($schema);
 
-            foreach ($this->applicableValidators($schema) as $validator) {
-                $validator->validate($data, $schema, $context);
+            $leavesDialectScope = false;
+
+            if (null !== $schema->jsonSchemaDialect && null !== $this->dialectResolver) {
+                $context->enterDialectScope($this->dialectResolver->resolve($schema->jsonSchemaDialect));
+                $leavesDialectScope = true;
+            }
+
+            try {
+                foreach ($this->applicableValidators($schema, $context->currentDialect()) as $validator) {
+                    $validator->validate($data, $schema, $context);
+                }
+            } finally {
+                if ($leavesDialectScope) {
+                    $context->leaveDialectScope();
+                }
             }
         } finally {
             if ($entersDynamicScope) {
@@ -61,10 +77,14 @@ final class StatelessValidatorDispatcher implements SchemaValidatorInterface
     /**
      * @return list<SchemaValidatorInterface>
      */
-    private function applicableValidators(Schema $schema): array
+    private function applicableValidators(Schema $schema, SchemaDialect $dialect): array
     {
+        if (false === $dialect->isFull()) {
+            return $this->computeApplicableValidators($schema, $dialect);
+        }
+
         /** @var list<SchemaValidatorInterface> $cached */
-        $cached = $this->applicableValidators[$schema] ?? $this->computeApplicableValidators($schema);
+        $cached = $this->applicableValidators[$schema] ?? $this->computeApplicableValidators($schema, $dialect);
         $this->applicableValidators[$schema] = $cached;
 
         return $cached;
@@ -73,8 +93,8 @@ final class StatelessValidatorDispatcher implements SchemaValidatorInterface
     /**
      * @return list<SchemaValidatorInterface>
      */
-    private function computeApplicableValidators(Schema $schema): array
+    private function computeApplicableValidators(Schema $schema, SchemaDialect $dialect): array
     {
-        return ApplicableValidators::filter($this->validators, $schema);
+        return ApplicableValidators::filter($this->validators, $schema, $dialect);
     }
 }

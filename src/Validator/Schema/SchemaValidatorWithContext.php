@@ -93,6 +93,7 @@ final readonly class SchemaValidatorWithContext
     private function doValidate(mixed $data, Schema $schema, ValidationContext $context, bool $useDiscriminator): void
     {
         $entersResolvedScope = false;
+        $leavesDialectScope = false;
         $frame = $this->scopeResolver->enter($schema, $context);
         $schema = $frame->schema;
 
@@ -101,6 +102,12 @@ final readonly class SchemaValidatorWithContext
             $visited = new WeakMap();
             $compositionBaseUri = $this->dependencies->refResolver->scopeBaseUri($context->dynamicScope(), $this->document);
             $schema = $this->compositionResolver->resolveCompositionRefs($schema, $visited, $compositionBaseUri);
+
+            if (null !== $schema->jsonSchemaDialect) {
+                $dialect = $this->dependencies->schemaDialectResolver()->resolve($schema->jsonSchemaDialect);
+                $context->enterDialectScope($dialect);
+                $leavesDialectScope = true;
+            }
 
             $entersResolvedScope = null !== $schema->id || $context->hasEmptyDynamicScope();
 
@@ -135,6 +142,10 @@ final readonly class SchemaValidatorWithContext
 
             $this->validateCompanion($frame->companion, $data, $context, $useDiscriminator);
         } finally {
+            if ($leavesDialectScope) {
+                $context->leaveDialectScope();
+            }
+
             if ($entersResolvedScope) {
                 $context->leaveDynamicScope();
             }
