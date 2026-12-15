@@ -12,7 +12,7 @@ suite-update:
 
 .PHONY: infection
 infection:
-	docker-compose run --rm php php -d memory_limit=512M vendor/bin/infection
+	docker-compose run --rm php php -d memory_limit=2G vendor/bin/infection
 
 .PHONY: psalm
 psalm:
