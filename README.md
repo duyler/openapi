@@ -11,7 +11,7 @@ OpenAPI 3.2 validator for PHP 8.4+
 ## Features
 
 - **OpenAPI 3.2 Support** - JSON Schema draft 2020-12 core ($id, $anchor, $dynamicRef, $defs, $vocabulary) with dialect branching for 3.0/3.1 (see [Feature Coverage](#feature-coverage))
-- **JSON Schema Validation** - Full JSON Schema draft 2020-12 validation (applicators, validation, composition, content, and `unevaluated*` keywords)
+- **JSON Schema Validation** - JSON Schema draft 2020-12 validation (applicators, validation, composition, content, and `unevaluated*` keywords)
 - **PSR-7 Integration** - PSR-7 HTTP message validation (works with any PSR-7 implementation)
 - **Request Validation** - Validate path parameters, query parameters, headers, cookies, and request body
 - **Response Validation** - Validate status codes, headers, and response bodies (fail-closed content negotiation)
@@ -148,7 +148,7 @@ components:
       $ref: 'components/user.yaml#/UserSchema'
 ```
 
-Only `file://` URIs and scheme-less relative paths are allowed; every other scheme — `http://`, `data://`, `phar://`, or any other PHP stream wrapper — is rejected with `ExternalRefSecurityException`, surfaced as `UnresolvableRefException`. To enable other schemes, inject a custom `ExternalRefResolverInterface` implementation through `withExternalRefResolver()`:
+Only `file://` URIs and scheme-less relative paths are allowed; every other scheme -- `http://`, `data://`, `phar://`, or any other PHP stream wrapper -- is rejected with `ExternalRefSecurityException`, surfaced as `UnresolvableRefException`. To enable other schemes, inject a custom `ExternalRefResolverInterface` implementation through `withExternalRefResolver()`:
 
 ```php
 use Duyler\OpenApi\Schema\Model\Schema;
@@ -217,7 +217,7 @@ $validator = OpenApiValidatorBuilder::create()
     ->build();
 ```
 
-A custom resolver takes over the network and its security: keep a host allowlist, a response size cap, and connection/response timeouts in the implementation, and do not follow redirects across host boundaries — the validator performs no SSRF checks on custom resolvers. When the referenced document is known at deploy time, prefer registering it through `withDocument(string $retrievalUri, string $content)` instead: registered documents are parsed in full before validation and need no network access.
+A custom resolver takes over the network and its security: keep a host allowlist, a response size cap, and connection/response timeouts in the implementation, and do not follow redirects across host boundaries -- the validator performs no SSRF checks on custom resolvers. When the referenced document is known at deploy time, prefer registering it through `withDocument(string $retrievalUri, string $content)` instead: registered documents are parsed in full before validation and need no network access.
 
 To defend against `../../../etc/passwd` style path traversal and symlink escapes, the builtin resolver accepts an optional `allowedRoot`: both the requested path and the root are resolved via `realpath()`, and any reference outside the root is refused:
 
@@ -302,7 +302,7 @@ $validator = OpenApiValidatorBuilder::create()
 
 #### Runtime Expressions with a Callback Context
 
-Supplying a `CallbackContext` makes the validator evaluate runtime expressions in the callback path template against the triggering request data instead of applying the fallback rules above. Every `{...}` insertion — `{$request.body#/id}`, `{$method}`, `{$url}`, `{$request.path.{name}}`, `{$request.query.{name}}`, `{$request.header.{name}}` — is resolved, and the resolved path is compared with the request path (full URLs compare by their path part). An unresolvable expression — an unknown mapping value, a missing body pointer, or a `$response.*`/`$statusCode` expression, which cannot exist for a triggering request — raises `UnresolvableCallbackPathException` even in lax mode.
+Supplying a `CallbackContext` makes the validator evaluate runtime expressions in the callback path template against the triggering request data instead of applying the fallback rules above. Every `{...}` insertion -- `{$request.body#/id}`, `{$method}`, `{$url}`, `{$request.path.{name}}`, `{$request.query.{name}}`, `{$request.header.{name}}` -- is resolved, and the resolved path is compared with the request path (full URLs compare by their path part). An unresolvable expression -- an unknown mapping value, a missing body pointer, or a `$response.*`/`$statusCode` expression, which cannot exist for a triggering request -- raises `UnresolvableCallbackPathException` even in lax mode.
 
 ```php
 use Duyler\OpenApi\Validator\Callback\CallbackContext;
@@ -318,7 +318,7 @@ $operation = $validator->validateCallback($request, 'onEvent', $context);
 
 For a callback path template `/items/{$request.body#/id}/done` and the context above, the request must target `/items/abc/done`. Without the context the same expression follows the strict/lax rules from the warning above.
 
-> **SENSITIVE CONTEXT WARNING**: `CallbackContext` carries triggering-request data that may contain sensitive values — `Authorization` headers, cookies, tokens inside the body. Do not log the whole object, do not embed it (or its individual values) into exception messages or error responses, and restrict access to `requestHeaders`/`requestBody` to the code paths that need them.
+> **SENSITIVE CONTEXT WARNING**: `CallbackContext` carries triggering-request data that may contain sensitive values -- `Authorization` headers, cookies, tokens inside the body. Do not log the whole object, do not embed it (or its individual values) into exception messages or error responses, and restrict access to `requestHeaders`/`requestBody` to the code paths that need them.
 
 ### Link Resolution
 
@@ -348,7 +348,7 @@ $context = new LinkContext(
 $result = $validator->resolveLinkWithContext('GetUserById', $context);
 ```
 
-`resolveLink()` populates only the response body context, so it can resolve `$response.body` expressions. Use `resolveLinkWithContext()` to supply the full request and response state and unlock all OpenAPI 3.2 §6.19.2 runtime expressions:
+`resolveLink()` populates only the response body context, so it can resolve `$response.body` expressions. Use `resolveLinkWithContext()` to supply the full request and response state and unlock all OpenAPI 3.2 No.6.19.2 runtime expressions:
 
 | Expression | Resolves from LinkContext |
 |------------|---------------------------|
@@ -401,7 +401,7 @@ $validator = OpenApiValidatorBuilder::create()
     ->build();
 ```
 
-Formats registered via `withFormat()` override built-in validators whenever both target the same `(type, format)` pair — the same mechanism is used to replace built-ins (see [Overriding Built-in Validators](#overriding-built-in-validators)).
+Formats registered via `withFormat()` override built-in validators whenever both target the same `(type, format)` pair -- the same mechanism is used to replace built-ins (see [Overriding Built-in Validators](#overriding-built-in-validators)).
 
 ### Custom Keyword Validators
 
@@ -449,7 +449,7 @@ $validator = OpenApiValidatorBuilder::create()
     ->build();
 ```
 
-Coercion is strict by default and applies to request parameters (query, path, headers, cookies) and to JSON body values alike: strings are converted to their declared types, and non-string scalars produced by `json_decode(..., true)` are normalised too (`bool true` → `int 1` for `type: integer`, `int 42` → `"42"` for `type: string`). Union types such as `type: [integer, string]` try each branch in order and use the first successful coercion. `disableStrictCoercion()` restores the legacy lax casting behaviour; overflow and precision-loss guards remain active.
+Coercion is strict by default and applies to request parameters (query, path, headers, cookies) and to JSON body values alike: strings are converted to their declared types, and non-string scalars produced by `json_decode(..., true)` are normalised too (`bool true` -> `int 1` for `type: integer`, `int 42` -> `"42"` for `type: string`). Union types such as `type: [integer, string]` try each branch in order and use the first successful coercion. `disableStrictCoercion()` restores the legacy lax casting behaviour; overflow and precision-loss guards remain active.
 
 ### Discriminator Validation
 
@@ -495,7 +495,7 @@ $data = ['petType' => 'cat', 'name' => 'Fluffy'];
 $validator->validateSchema($data, '#/components/schemas/Pet');
 ```
 
-Candidate enumeration follows JSON Schema 2020-12: when a schema declares more than one composition keyword (`oneOf`, `anyOf`, `allOf`), candidates are collected from **all** of them, and a non-matching nested candidate does not abort the search — remaining candidates are tried before the validator gives up. The OpenAPI `defaultMapping` keyword is honoured as the final fallback for any unresolved discriminator value, regardless of whether `propertyName` is set.
+Candidate enumeration follows JSON Schema 2020-12: when a schema declares more than one composition keyword (`oneOf`, `anyOf`, `allOf`), candidates are collected from **all** of them, and a non-matching nested candidate does not abort the search -- remaining candidates are tried before the validator gives up. The OpenAPI `defaultMapping` keyword is honoured as the final fallback for any unresolved discriminator value, regardless of whether `propertyName` is set.
 
 ### Event-Driven Validation
 
@@ -543,7 +543,7 @@ Available events:
 | `VocabularyDisabledWarningEvent` | Dispatched when a document declares a supported vocabulary with `$vocabulary: false` |
 | `LegacyKeywordWarningEvent` | Dispatched for legacy `$recursiveRef`/`$recursiveAnchor` keywords; points at the `$dynamicRef`/`$dynamicAnchor` replacements |
 
-Listeners can also be registered after construction. `ArrayDispatcher` is immutable: `listen()` returns a **new** instance, so reassign the result — chaining without reassignment silently discards the added listeners:
+Listeners can also be registered after construction. `ArrayDispatcher` is immutable: `listen()` returns a **new** instance, so reassign the result -- chaining without reassignment silently discards the added listeners:
 
 ```php
 $dispatcher = $dispatcher
@@ -585,7 +585,7 @@ $versions = $registry->getVersions('api'); // ['1.0.0', '2.0.0']
 
 ### Validator Pool
 
-The pool reuses validator instances through an LRU cache with a default capacity of 128 entries; the least recently used entry is evicted when the pool is full. It is safe to share in prefork models (PHP-FPM, RoadRunner, FrankenPHP non-threaded). Under Swoole coroutines or threaded FrankenPHP workers, concurrent `getOrCreate()` calls race on the check-then-act sequence: pass a lock (any object with `lock()` and `unlock()` methods, such as `Swoole\Lock`) or give each worker its own pool. The factory callable passed to `getOrCreate()` must be non-blocking (no I/O) and non-recursive — the lock is held for its entire duration, so suspending or recursing inside it deadlocks.
+The pool reuses validator instances through an LRU cache with a default capacity of 128 entries; the least recently used entry is evicted when the pool is full. It is safe to share in prefork models (PHP-FPM, RoadRunner, FrankenPHP non-threaded). Under Swoole coroutines or threaded FrankenPHP workers, concurrent `getOrCreate()` calls race on the check-then-act sequence: pass a lock (any object with `lock()` and `unlock()` methods, such as `Swoole\Lock`) or give each worker its own pool. The factory callable passed to `getOrCreate()` must be non-blocking (no I/O) and non-recursive -- the lock is held for its entire duration, so suspending or recursing inside it deadlocks.
 
 ```php
 use Duyler\OpenApi\Validator\ValidatorPool;
@@ -613,7 +613,7 @@ $validator = OpenApiValidatorBuilder::create()
 | Method | Description | Default |
 |--------|-------------|---------|
 | `create()` | Static factory entry point; returns a fresh builder instance. | - |
-| `build()` | Terminal method — materialises the spec, wires dependencies, and returns an `OpenApiValidatorInterface`. Call exactly once per builder instance. | - |
+| `build()` | Terminal method -- materialises the spec, wires dependencies, and returns an `OpenApiValidatorInterface`. Call exactly once per builder instance. | - |
 | `fromYamlFile(string $path)` | Load spec from YAML file | - |
 | `fromJsonFile(string $path)` | Load spec from JSON file | - |
 | `fromYamlString(string $content)` | Load spec from YAML string | - |
@@ -657,11 +657,11 @@ $validator = OpenApiValidatorBuilder::create()
 | `withMaxStreamingRecords(int $max)` | Max number of records accepted from a single streaming response | `100000` |
 | `enableStrictStreaming()` | Malformed stream records throw `MalformedStreamRecordException` instead of being logged and skipped | `false` |
 | `disableStrictStreaming()` | Restore default fail-open streaming behaviour (malformed records logged and skipped) | `false` |
-| `enableContentAssertions()` | Assert content keywords instead of collecting them as annotations: decode by `contentEncoding`, check `contentMediaType` syntax, validate `contentSchema` through the pipeline (decoded values over `withMaxJsonBodySize()` raise `DecodedContentTooLargeException`); the outcome is exposed as `ContentValidationResult` via `ValidationContext::contentResult()` / `contentResults()` / `contentResultAtPath()` — see below | `false` (annotation-only; the lazy result never affects the outcome) |
+| `enableContentAssertions()` | Assert content keywords instead of collecting them as annotations: decode by `contentEncoding`, check `contentMediaType` syntax, validate `contentSchema` through the pipeline (decoded values over `withMaxJsonBodySize()` raise `DecodedContentTooLargeException`); the outcome is exposed as `ContentValidationResult` via `ValidationContext::contentResult()` / `contentResults()` / `contentResultAtPath()` -- see below | `false` (annotation-only; the lazy result never affects the outcome) |
 
 Deprecated reporting is enabled by default; without a PSR-3 logger the warnings go to `NullLogger` and produce no output. To suppress them, simply omit the logger (there is no `disableReportDeprecated()` method).
 
-The content assertion result is exposed per validation run through `ValidationContext::contentResult()` (the first instance in traversal order); every content instance of the run — array items, object properties, nested instances, merged branch results — is addressable through `ValidationContext::contentResults()` keyed by data path (`/0`, `/props/payload`, …) and through `ValidationContext::contentResultAtPath(string $path)`. Deferred results compute lazily on the first read after the run finishes and stay memoized; failed branch results never enter the list, and when several results reach the same data path (matching `oneOf`/`anyOf` branches), the result of the first attach in traversal/merge order is kept. Instances carrying only `contentEncoding` (without `contentMediaType`) join the list in annotation mode only; with content assertions enabled the encoding validator asserts without attaching a result.
+The content assertion result is exposed per validation run through `ValidationContext::contentResult()` (the first instance in traversal order); every content instance of the run -- array items, object properties, nested instances, merged branch results -- is addressable through `ValidationContext::contentResults()` keyed by data path (`/0`, `/props/payload`, …) and through `ValidationContext::contentResultAtPath(string $path)`. Deferred results compute lazily on the first read after the run finishes and stay memoized; failed branch results never enter the list, and when several results reach the same data path (matching `oneOf`/`anyOf` branches), the result of the first attach in traversal/merge order is kept. Instances carrying only `contentEncoding` (without `contentMediaType`) join the list in annotation mode only; with content assertions enabled the encoding validator asserts without attaching a result.
 
 ### EmptyArrayStrategy
 
@@ -804,7 +804,7 @@ String length is counted in UTF-16 code units: supplementary characters count as
 
 ### Pattern Validation
 
-All regular expressions in schemas are validated at parse time; an invalid pattern throws `InvalidPatternException`. Patterns are honoured on the `pattern`, `patternProperties`, and `propertyNames` keywords. Delimiters are added automatically, so both `^test$` and `/^test$/` work identically — whether the pattern comes from a spec or from a `new Schema(pattern: ...)` value object.
+All regular expressions in schemas are validated at parse time; an invalid pattern throws `InvalidPatternException`. Patterns are honoured on the `pattern`, `patternProperties`, and `propertyNames` keywords. Delimiters are added automatically, so both `^test$` and `/^test$/` work identically -- whether the pattern comes from a spec or from a `new Schema(pattern: ...)` value object.
 
 ### Numeric Validation
 - `minimum` / `maximum` - Range constraints
@@ -819,7 +819,7 @@ All regular expressions in schemas are validated at parse time; an invalid patte
 - `uniqueItems` - Unique item requirement
 - `contains` / `minContains` / `maxContains` - Item presence validation
 
-`uniqueItems`, `enum`, and `const` use JSON instance equality: `1` and `1.0` are equal, object key order is irrelevant, and `bool` is distinct from `int`. Numeric comparison goes through an internal scalar key codec, so an integer above the IEEE-754 double safe-integer boundary (2^53) and its mathematically equal float spelling are **not** considered equal — comparisons above that boundary stay per-type (int vs float). Arrays larger than 100 000 items are rejected for `uniqueItems` instead of being scanned for duplicates.
+`uniqueItems`, `enum`, and `const` use JSON instance equality: `1` and `1.0` are equal, object key order is irrelevant, and `bool` is distinct from `int`. Numeric comparison goes through an internal scalar key codec, so an integer above the IEEE-754 double safe-integer boundary (2^53) and its mathematically equal float spelling are **not** considered equal -- comparisons above that boundary stay per-type (int vs float). Arrays larger than 100 000 items are rejected for `uniqueItems` instead of being scanned for duplicates.
 
 ### Object Validation
 - `properties` - Property definitions
@@ -885,7 +885,7 @@ try {
 
 ### Exception Sanitization
 
-Every exception shipped by this package overrides `__toString()`, so `(string) $e` returns only the message — no file paths or stack traces. This makes exception messages safe to render into HTTP responses and logs.
+Every exception shipped by this package overrides `__toString()`, so `(string) $e` returns only the message -- no file paths or stack traces. This makes exception messages safe to render into HTTP responses and logs.
 
 Attacker-influenced values (the `InvalidFormatException` value, security scheme details, external `$ref` targets, parameter names) are stored non-public and exposed only through opt-in getters with a `bool $reveal = false` parameter; the default return is the literal string `'<redacted>'`. For example, `InvalidFormatException::value(reveal: true)` returns the raw value, and `MissingSecurityCredentialsError` exposes `schemeName(reveal: true)`, `schemeType(reveal: true)`, and `location(reveal: true)`:
 
@@ -926,11 +926,11 @@ All errors implement `ValidationErrorInterface` and provide `dataPath()`, `schem
 | Error Type | Keyword | Description |
 |------------|---------|-------------|
 | `InvalidFormatException` | `format` | Format validation failed (email, URI, etc.) |
-| `InvalidContentRangeException` | `format` | Part `Content-Range` header (3.2 §4.15.4.9) is not a valid `bytes <first>-<last>/<complete>` range |
+| `InvalidContentRangeException` | `format` | Part `Content-Range` header (3.2 No.4.15.4.9) is not a valid `bytes <first>-<last>/<complete>` range |
 
 #### Content Errors
 
-Thrown by the content pipelines; assertions run only under `enableContentAssertions()` — in annotation mode these keywords never fail validation.
+Thrown by the content pipelines; assertions run only under `enableContentAssertions()` -- in annotation mode these keywords never fail validation.
 
 | Error Type | Keyword | Description |
 |------------|---------|-------------|
@@ -1025,7 +1025,7 @@ These exceptions extend `RuntimeException`, `Exception`, or `InvalidArgumentExce
 | `InvalidPatternException` | Invalid regex pattern in schema definition |
 | `InvalidNumericStringException` | Numeric string cannot be canonicalised during strict type coercion (e.g. scientific-notation exponent beyond the double-precision boundary) |
 | `InvalidSchemaException` | Spec parsing failed (malformed OpenAPI document) |
-| `InvalidUtf8Exception` | Input is not valid UTF-8 (RFC 8259 §8.1) |
+| `InvalidUtf8Exception` | Input is not valid UTF-8 (RFC 8259 No.8.1) |
 | `MalformedStreamRecordException` | Streaming response record (NDJSON / SSE / JSON Text Sequence) failed to parse AND `enableStrictStreaming()` is on; under default fail-open streaming the record is logged and skipped instead |
 | `MissingParameterException` | Required parameter is missing from request |
 | `MissingRequestBodyException` | Request body is required but missing or empty |
@@ -1035,7 +1035,7 @@ These exceptions extend `RuntimeException`, `Exception`, or `InvalidArgumentExce
 | `PregRuntimeException` | PCRE runtime failure (backtrack limit, recursion limit, or JIT stack exhaustion) while evaluating a JSON Schema `pattern` |
 | `RefResolutionException` | Failed to resolve `$ref` reference |
 | `SchemaDepthExceededException` | Maximum schema nesting depth exceeded |
-| `SpecTooLargeException` | Spec payload exceeded `maxSpecSize` / `maxSpecDepth`, or YAML anchor/alias caps were tripped. Carries only the metric, actual count, and cap — never the payload |
+| `SpecTooLargeException` | Spec payload exceeded `maxSpecSize` / `maxSpecDepth`, or YAML anchor/alias caps were tripped. Carries only the metric, actual count, and cap -- never the payload |
 | `StreamRecordTooLargeException` | Streaming line or record exceeded the internal length cap; extends `\RuntimeException` |
 | `TooManyContainsValidationsError` | `contains` keyword evaluated more matching items than the internal cap (DoS defence on attacker-controlled arrays) |
 | `TooManyErrorsError` | Composition validator (`oneOf` / `anyOf` / `allOf`) accumulated more errors than the internal cap (DoS defence on deeply-nested schemas) |
@@ -1050,7 +1050,7 @@ These exceptions extend `RuntimeException`, `Exception`, or `InvalidArgumentExce
 | `UnresolvableRefException` | `$ref` cannot be resolved against the spec, the registered documents, or the allowed external-ref root. `ExternalRefSecurityException` is surfaced through this class |
 | `UnsupportedMediaTypeException` | Content-Type not supported by the operation (requests: always; responses: by default, see `withLenientResponses()`) |
 | `UnsupportedSecuritySchemeException` | Spec declares a security scheme type or `http` subscheme with no built-in or registered handler (for example `http/negotiate` or an unknown type). The message points to `withSecuritySchemeHandler()`. Extends `\RuntimeException`, **not** wrapped into `ValidationException` (see [Security Validation](#security-validation)) |
-| `VocabularyNotSupportedException` | Document declares `$vocabulary: true` for a vocabulary the validator does not support (core §8.1.2 refuse semantics) |
+| `VocabularyNotSupportedException` | Document declares `$vocabulary: true` for a vocabulary the validator does not support (core No.8.1.2 refuse semantics) |
 | `VersionNotFoundException` | Requested schema name or version is not registered (thrown by `SchemaRegistry::getOrFail()`) |
 | `SchemaAlreadyRegisteredException` | Schema name+version pair is already registered (thrown by `SchemaRegistry::register()`; use `registerOrReplace()` for explicit overwrite) |
 | `ServerVariableException` | Server URL template substitution failed: a required `{var}` was missing from the configured `ServerVariableOverride` map, or the request URL did not match any declared server |
@@ -1071,7 +1071,7 @@ $validator = OpenApiValidatorBuilder::create()
     ->build();
 ```
 
-To format a `ValidationException` without holding a reference to the validator, call `ErrorFormatterInterface::formatException()` directly — see the example in [Validation Exceptions](#validation-exceptions).
+To format a `ValidationException` without holding a reference to the validator, call `ErrorFormatterInterface::formatException()` directly -- see the example in [Validation Exceptions](#validation-exceptions).
 
 `ErrorFormatterInterface` exposes three methods; `formatException()` is the canonical entry point (the others are useful when you hold individual errors rather than a full exception):
 
@@ -1104,17 +1104,17 @@ The following format validators are included:
 | `duration` | ISO 8601 duration | `P3Y6M4DT12H30M5S`                     |
 | `json-pointer` | JSON Pointer | `/path/to/value`                       |
 | `relative-json-pointer` | Relative JSON Pointer | `1/property`                           |
-| `binary` | Binary file data hint (pass-through, OAS 3.2 §5.x) | `<file content>` |
-| `password` | Password hint (pass-through, OAS 3.2 §5.x) | `secret123!` |
+| `binary` | Binary file data hint (pass-through, OAS 3.2 No.5.x) | `<file content>` |
+| `password` | Password hint (pass-through, OAS 3.2 No.5.x) | `secret123!` |
 | `idn-email` | Internationalized email (RFC 6531 SMTPUTF8) | `用户@例子.广告` |
 | `idn-hostname` | Internationalized hostname (RFC 5890 IDNA2008) | `例え.テスト` |
 | `iri` | Internationalized Resource Identifier (RFC 3987) | `http://例え.テスト/path` |
 | `iri-reference` | Absolute or relative IRI (RFC 3987) | `/path`, `//host/path`, `?q=1` |
-| `uri-reference` | Absolute or relative URI (RFC 3986 §4.1) | `/path`, `//host/path`, `?q=1`, `#frag` |
+| `uri-reference` | Absolute or relative URI (RFC 3986 No.4.1) | `/path`, `//host/path`, `?q=1`, `#frag` |
 | `uri-template` | URI Template (RFC 6570, balanced expressions) | `https://api.example.com/users/{userId}` |
 | `regex` | Regular expression pattern (ECMA-262 syntax via PCRE) | `^[a-z]+$` |
 
-> The `time` format requires a UTC offset per RFC 3339 §5.6 (`Z`, `+HH:MM`, or `-HH:MM`). Time strings without an offset (e.g., `10:30:00`) are rejected with `InvalidFormatException`.
+> The `time` format requires a UTC offset per RFC 3339 No.5.6 (`Z`, `+HH:MM`, or `-HH:MM`). Time strings without an offset (e.g., `10:30:00`) are rejected with `InvalidFormatException`.
 
 ### Numeric Formats
 
@@ -1161,7 +1161,7 @@ $validator = OpenApiValidatorBuilder::create()
 
 ### Migration Examples
 
-> **Warning:** Migration from `league/openapi-psr7-validator` requires rewriting your routing layer. `league` provided `OperationAddress` + `PathParams` utilities; `duyler/openapi` returns a simpler `Operation` DTO that already carries a resolved `pathParameters` map. Additionally, coercion is **opt-in** here (`enableCoercion()`), whereas `league` had it enabled by default — this is a behavioral breaking change for migrants.
+> **Warning:** Migration from `league/openapi-psr7-validator` requires rewriting your routing layer. `league` provided `OperationAddress` + `PathParams` utilities; `duyler/openapi` returns a simpler `Operation` DTO that already carries a resolved `pathParameters` map. Additionally, coercion is **opt-in** here (`enableCoercion()`), whereas `league` had it enabled by default -- this is a behavioral breaking change for migrants.
 
 #### Before (league/openapi-psr7-validator)
 
@@ -1222,11 +1222,11 @@ $validator = OpenApiValidatorBuilder::create()
     ->build();
 ```
 
-`SchemaCache` wraps any PSR-6 pool with a TTL and derives its keys from the spec content plus the builder settings that affect validation (size/depth caps, external-ref configuration), so a changed spec or configuration automatically produces a new key. The external-`$ref` confinement verdict for string-loaded specs is cached alongside the document under the same pool and TTL; a failing verdict is never cached. Entries can also be managed directly via `get()` / `set()` / `delete()` / `clear()` — useful for cache warming at deploy time or selective invalidation after a hot reload.
+`SchemaCache` wraps any PSR-6 pool with a TTL and derives its keys from the spec content plus the builder settings that affect validation (size/depth caps, external-ref configuration), so a changed spec or configuration automatically produces a new key. The external-`$ref` confinement verdict for string-loaded specs is cached alongside the document under the same pool and TTL; a failing verdict is never cached. Entries can also be managed directly via `get()` / `set()` / `delete()` / `clear()` -- useful for cache warming at deploy time or selective invalidation after a hot reload.
 
 ### Long-Running Processes
 
-The validator instance is safe to reuse across requests in long-running processes that use the **prefork execution model** (PHP-FPM, RoadRunner, FrankenPHP non-threaded) — no extra configuration needed. Under **Swoole coroutines** or **FrankenPHP threaded workers**, shared mutable state requires care — see [Validator Pool](#validator-pool) for the lock-per-pool prescription. XML body validation uses libxml global state, and functions like `json_last_error()` and `DateTime::getLastErrors()` are process-global, so these code paths are not coroutine-safe. If the OpenAPI specification changes at runtime, rebuild the validator; old instances are garbage-collected when no longer referenced.
+The validator instance is safe to reuse across requests in long-running processes that use the **prefork execution model** (PHP-FPM, RoadRunner, FrankenPHP non-threaded) -- no extra configuration needed. Under **Swoole coroutines** or **FrankenPHP threaded workers**, shared mutable state requires care -- see [Validator Pool](#validator-pool) for the lock-per-pool prescription. XML body validation uses libxml global state, and functions like `json_last_error()` and `DateTime::getLastErrors()` are process-global, so these code paths are not coroutine-safe. If the OpenAPI specification changes at runtime, rebuild the validator; old instances are garbage-collected when no longer referenced.
 
 ## Streaming Response Validation
 
@@ -1319,14 +1319,14 @@ By default, malformed records (invalid JSON) are logged and skipped: the parser 
 | Unknown schema keywords (strict keywords) | Complete | Reject unknown keywords at build time | `disableStrictKeywords()`, `withAllowedUnknownKeywords()` |
 | Annotation results (unknown keywords, `content*`, `format`) | Complete | Annotations | `enableContentAssertions()`, `withFormatAssertionMode()` |
 | `contentEncoding` / `contentMediaType` / `contentSchema` | Complete: annotations by default; opt-in pipeline decodes RFC 4648 encodings and quoted-printable, checks media syntax, validates `contentSchema` | Annotations | `enableContentAssertions()` |
-| Format vocabulary: 26 built-in validators conforming to the draft 2020-12 format test suite | Complete | Assertion | `withFormatAssertionMode(FormatAssertionMode::Annotation)`, `enableStrictFormats()` |
+| Format vocabulary: 26 built-in validators conforming to the draft 2020-12 format test suite except `ecmascript-regex` (PCRE/ECMA-262 engine boundary) | Complete | Assertion | `withFormatAssertionMode(FormatAssertionMode::Annotation)`, `enableStrictFormats()` |
 | OpenAPI dialect branching (3.0: string `type` only, `$ref` siblings ignored, `nullable` requires explicit `type`; 3.1+: 2020-12 semantics) | Complete | Derived from the document `openapi` version | - |
-| Multi-document descriptions (3.2 §4.1.2): user-supplied documents with retrieval URIs, full parsing before ref resolution | Complete | `file://` jail resolver only | `withDocument()`, `withExternalRefResolver()` |
-| Media Types (3.2 §4.14): complete vs streaming content, sequential media types, binary streams | Complete | - | - |
+| Multi-document descriptions (3.2 No.4.1.2): user-supplied documents with retrieval URIs, full parsing before ref resolution | Complete | `file://` jail resolver only | `withDocument()`, `withExternalRefResolver()` |
+| Media Types (3.2 No.4.14): complete vs streaming content, sequential media types, binary streams | Complete | - | - |
 | Content negotiation (request and response, RFC 7231 wildcard matching) | Complete | Fail-closed on unmatched media types (both directions) | `withLenientResponses()` |
-| Multipart (3.2 §4.15): named parts, ordered parts, nested encoding, nested `multipart/mixed`, byte ranges, streaming part-by-part validation | Complete | Streaming routing by media type | - |
-| XML Object (3.2 §4.26): schema-driven projection of XML request bodies | Complete (projection, not XML Schema validation) | - | - |
-| Security Scheme model (3.2 §4.27-4.29): all five types, `deprecated`, `deviceAuthorization` flow, case-insensitive `scheme`, `oauth2MetadataUrl` / `openIdConnectUrl` | Complete | - | - |
+| Multipart (3.2 No.4.15): named parts, ordered parts, nested encoding, nested `multipart/mixed`, byte ranges, streaming part-by-part validation | Complete | Streaming routing by media type | - |
+| XML Object (3.2 No.4.26): schema-driven projection of XML request bodies | Complete (projection, not XML Schema validation) | - | - |
+| Security Scheme model (3.2 No.4.27-4.29): all five types, `deprecated`, `deviceAuthorization` flow, case-insensitive `scheme`, `oauth2MetadataUrl` / `openIdConnectUrl` | Complete | - | - |
 | Security runtime: presence/format credential checks | Complete at presence/format depth (no token verification) | Off | `enableSecurityValidation()`; `withSecuritySchemeHandler()` for custom schemes |
 | Custom schema keywords | Complete | Unregistered keyword stays an extras annotation | `withKeywordValidator()` |
 | Canonical `explode` default (OAS form semantics: a `form`-style parameter explodes by default; explicit `explode` wins) | Complete since 0.11.0 | Exploded for `form`/`cookie` | `withLegacyExplodeDefaults()` |
@@ -1340,9 +1340,9 @@ By default, malformed records (invalid JSON) are logged and skipped: the parser 
 
 The feature coverage above is backed by the official JSON-Schema-Test-Suite for draft 2020-12, vendored in the repository and pinned to a specific commit sha. The pin is refreshed as a planned step before a minor release and, additionally, whenever a conformance bug is suspected; it is never refreshed in CI. An update is verified by the rewritten fixture `VERSION` file and a green full test run. The complete update procedure, including the manual metaschema pin, is described in [CONTRIBUTING.md](CONTRIBUTING.md#vendored-test-fixtures).
 
-### Media Types (OpenAPI 3.2 §4.14)
+### Media Types (OpenAPI 3.2 No.4.14)
 
-Response media types are classified per §4.14.3:
+Response media types are classified per No.4.14.3:
 
 - **Complete content** (`application/json`, `application/xml`, `text/*`, form media types) is buffered within the body-size caps and validated as one document.
 - **Sequential media types** (`application/jsonl` / `application/x-ndjson`, `application/json-seq`, `text/event-stream`) are validated record by record against `itemSchema` (see [Streaming Response Validation](#streaming-response-validation)).
@@ -1360,17 +1360,17 @@ Multipart requests route through the streaming entry point (`RequestBodyValidato
 
 Streaming-path limitations: whole-array keywords (`minItems`, `maxItems`) and media-type-level example warnings are not applied on the streaming ordered-multipart path (part-level assertions are); a whitespace-only body against `required: true` is not rejected there (a zero-byte stream still is); a body whose media type has no declared schema is skipped silently on the streaming path, matching the buffered pass-through semantics. XML leaves inside multipart keep the 1 MiB XML byte cap and raise `BodyTooLargeException` beyond it.
 
-### XML Object (OpenAPI 3.2 §4.26)
+### XML Object (OpenAPI 3.2 No.4.26)
 
-XML request bodies (`application/xml`, `text/xml`) are projected through the XML Object model: element/attribute matching by `name`/`namespace`/`prefix`, `nodeType` handling including `none` (subschemas inline under the parent node), unwrapped and `wrapped` arrays, positional `prefixItems`, and §4.26.5 null handling (`xsi:nil="true"` maps to `null`; an omitted nullable attribute maps to `null`; an absent element never infers `null`). An empty element maps to a value typed by its schema (`''` for scalars, `[]`/`{}` for composite types), never to `null`. Whitespace-only leaf text stays untrimmed. Schemas carrying `$ref`/`$dynamicRef` default to `nodeType: none`, and `$ref` nested inside `properties` subschemas is not resolved by the XML mapper: such properties are omitted from the projected value (required properties then fail closed, optional ones pass through untouched). The mapping is schema-driven projection only — it is not XML Schema validation.
+XML request bodies (`application/xml`, `text/xml`) are projected through the XML Object model: element/attribute matching by `name`/`namespace`/`prefix`, `nodeType` handling including `none` (subschemas inline under the parent node), unwrapped and `wrapped` arrays, positional `prefixItems`, and No.4.26.5 null handling (`xsi:nil="true"` maps to `null`; an omitted nullable attribute maps to `null`; an absent element never infers `null`). An empty element maps to a value typed by its schema (`''` for scalars, `[]`/`{}` for composite types), never to `null`. Whitespace-only leaf text stays untrimmed. Schemas carrying `$ref`/`$dynamicRef` default to `nodeType: none`, and `$ref` nested inside `properties` subschemas is not resolved by the XML mapper: such properties are omitted from the projected value (required properties then fail closed, optional ones pass through untouched). The mapping is schema-driven projection only -- it is not XML Schema validation.
 
 ### Strict Keywords
 
-Unknown schema keywords are rejected at `build()` time by default: any keyword outside the legal set — JSON Schema 2020-12 and OAS base-vocabulary keywords, vendor `x-` extensions, legacy `$recursiveRef`/`$recursiveAnchor`, keywords registered through `withKeywordValidator()`, and the `withAllowedUnknownKeywords()` allow-list — raises `InvalidSchemaException` naming the keyword, so typos such as `requird` fail fast. `disableStrictKeywords()` restores annotation mode, and registering a keyword validator doubles as legalizing that keyword. The guard covers the main spec only; documents registered with `withDocument()` are not traversed. See [Custom Keyword Validators](#custom-keyword-validators) for the registration semantics.
+Unknown schema keywords are rejected at `build()` time by default: any keyword outside the legal set -- JSON Schema 2020-12 and OAS base-vocabulary keywords, vendor `x-` extensions, legacy `$recursiveRef`/`$recursiveAnchor`, keywords registered through `withKeywordValidator()`, and the `withAllowedUnknownKeywords()` allow-list -- raises `InvalidSchemaException` naming the keyword, so typos such as `requird` fail fast. `disableStrictKeywords()` restores annotation mode, and registering a keyword validator doubles as legalizing that keyword. The guard covers the main spec only; documents registered with `withDocument()` are not traversed. See [Custom Keyword Validators](#custom-keyword-validators) for the registration semantics.
 
 ### Format Assertion Modes
 
-`withFormatAssertionMode()` selects between `FormatAssertionMode::Assertion` (formats are asserted; the package default) and `FormatAssertionMode::Annotation` (formats are collected as validation annotations and never asserted, matching the JSON Schema 2020-12 annotation default of §7.2.2). The Assertion default is a deliberate package profile for an HTTP contract validator — it deviates from the spec's annotation-by-default recommendation, and `Annotation` is available when strict conformance is required. In both modes the applied format is recorded in the run annotations, and `enableStrictFormats()` additionally rejects unknown format tokens (assertion mode only). The builtin format validators conform to the official draft 2020-12 format test suite (all twenty vendored `optional/format/*` sections except `ecmascript-regex` (PCRE/ECMA-262 engine boundary)), and the suite's `format.json` annotation profile is fully green under `FormatAssertionMode::Annotation`.
+`withFormatAssertionMode()` selects between `FormatAssertionMode::Assertion` (formats are asserted; the package default) and `FormatAssertionMode::Annotation` (formats are collected as validation annotations and never asserted, matching the JSON Schema 2020-12 annotation default of No.7.2.2). The Assertion default is a deliberate package profile for an HTTP contract validator -- it deviates from the spec's annotation-by-default recommendation, and `Annotation` is available when strict conformance is required. In both modes the applied format is recorded in the run annotations, and `enableStrictFormats()` additionally rejects unknown format tokens (assertion mode only). The builtin format validators conform to the official draft 2020-12 format test suite (all twenty vendored `optional/format/*` sections except `ecmascript-regex` (PCRE/ECMA-262 engine boundary)), and the suite's `format.json` annotation profile is fully green under `FormatAssertionMode::Annotation`.
 
 ### Format validation without ext-intl
 
@@ -1379,11 +1379,11 @@ The `hostname` and `idn-hostname` formats delegate UTS#46 IDNA2008 mapping and v
 - `idn-hostname` rejects non-ASCII input and Punycode (`xn--`) A-labels (A-label verification requires ICU decode/encode round-trips); only plain LDH ASCII labels can be validated.
 - `hostname` rejects `xn--` A-labels for the same reason; plain ASCII LDH hostnames remain fully validated (RFC 1034/1123 rules are ICU-independent).
 
-`idn-email` and `email` do not use ICU at all — they are pure-PHP RFC 5321/6531 implementations. Install ext-intl in production when schemas declare `idn-hostname` (or `hostname` with A-labels) to get full RFC 5891/5892 validation.
+`idn-email` and `email` do not use ICU at all -- they are pure-PHP RFC 5321/6531 implementations. Install ext-intl in production when schemas declare `idn-hostname` (or `hostname` with A-labels) to get full RFC 5891/5892 validation.
 
 ### `hostname` A-label verification and the frozen RFC 5892 code-point table
 
-A-label verification (`xn--` labels) in `hostname`/`idn-hostname` checks the decoded U-label against a frozen RFC 5892 Appendix B.1 PVALID table derived from Unicode 5.2 — the version the RFC was published with — while ICU (ext-intl) validates U-labels against the current Unicode version. Code points assigned after Unicode 5.2 are therefore treated as DISALLOWED by the A-label check, even when modern ICU accepts the corresponding U-label: an A-label whose U-label contains such a newer code point is rejected while the equivalent U-label form may pass. This asymmetry is deliberate conservatism (fail closed) — trusting the ICU verdict over the frozen table would require overriding a spec-frozen table at runtime and was considered riskier than rejecting rarely used recently assigned code points. Domains composed of pre-Unicode-5.2 code points validate identically in both forms.
+A-label verification (`xn--` labels) in `hostname`/`idn-hostname` checks the decoded U-label against a frozen RFC 5892 Appendix B.1 PVALID table derived from Unicode 5.2 -- the version the RFC was published with -- while ICU (ext-intl) validates U-labels against the current Unicode version. Code points assigned after Unicode 5.2 are therefore treated as DISALLOWED by the A-label check, even when modern ICU accepts the corresponding U-label: an A-label whose U-label contains such a newer code point is rejected while the equivalent U-label form may pass. This asymmetry is deliberate conservatism (fail closed) -- trusting the ICU verdict over the frozen table would require overriding a spec-frozen table at runtime and was considered riskier than rejecting rarely used recently assigned code points. Domains composed of pre-Unicode-5.2 code points validate identically in both forms.
 
 ### URI validation bounds
 
@@ -1391,11 +1391,11 @@ A-label verification (`xn--` labels) in `hostname`/`idn-hostname` checks the dec
 
 ### `unevaluatedProperties` / `unevaluatedItems`
 
-Both keywords are honoured — including across `allOf` / `anyOf` / `oneOf`, `if`/`then`/`else`, `$ref`, `contains`, and discriminator-routed branches — through the canonical validator path returned by `OpenApiValidatorBuilder::build()`.
+Both keywords are honoured -- including across `allOf` / `anyOf` / `oneOf`, `if`/`then`/`else`, `$ref`, `contains`, and discriminator-routed branches -- through the canonical validator path returned by `OpenApiValidatorBuilder::build()`.
 
 ### Content Negotiation
 
-Request and response body validation share one matcher and honour RFC 7231 §3.1.1.1 wildcard patterns declared in the OpenAPI specification. The most specific declaration wins:
+Request and response body validation share one matcher and honour RFC 7231 No.3.1.1.1 wildcard patterns declared in the OpenAPI specification. The most specific declaration wins:
 
 1. Exact match (e.g., `application/json`)
 2. Subtype wildcard (e.g., `application/*`)
@@ -1405,7 +1405,7 @@ When a wildcard declaration matches, the body is parsed according to the concret
 
 ### Security Validation
 
-Security scheme validation is opt-in (`enableSecurityValidation()`) and stays at **presence and format** depth: it verifies that required credentials are present in the request and well-formed, but credential correctness is **not verified** — tokens are not introspected, JWTs are not verified, JWKS is not resolved, and OAuth flows are not executed. Passing validation never means the caller is authenticated.
+Security scheme validation is opt-in (`enableSecurityValidation()`) and stays at **presence and format** depth: it verifies that required credentials are present in the request and well-formed, but credential correctness is **not verified** -- tokens are not introspected, JWTs are not verified, JWKS is not resolved, and OAuth flows are not executed. Passing validation never means the caller is authenticated.
 
 Every scheme type of the OpenAPI 3.2 model has a built-in handler:
 
@@ -1421,7 +1421,7 @@ Every scheme type of the OpenAPI 3.2 model has a built-in handler:
 
 The handlers are tried in the order above, so a subscheme with a dedicated handler wins over the generic bearer fallback. A scheme type no handler claims (an unknown type such as `fooAuth`) raises `UnsupportedSecuritySchemeException` at request-validation time; its message names the type and points to the registration entry point below. The exception extends `\RuntimeException` and is **not** wrapped into `ValidationException`, so catch it separately in your middleware.
 
-> **mTLS trust disclaimer**: the mutualTLS handler reads client-certificate headers that any client can set. When a reverse proxy terminates TLS, presence of these headers is trusted proxy configuration, never proof of authentication — make sure the proxy strips and rewrites `X-SSL-*` headers from client traffic, or register a custom handler with your platform's actual certificate identity.
+> **mTLS trust disclaimer**: the mutualTLS handler reads client-certificate headers that any client can set. When a reverse proxy terminates TLS, presence of these headers is trusted proxy configuration, never proof of authentication -- make sure the proxy strips and rewrites `X-SSL-*` headers from client traffic, or register a custom handler with your platform's actual certificate identity.
 
 Custom handlers replace built-ins for the schemes they claim. Implement `SecuritySchemeHandlerInterface` and register it through the fluent, repeatable `withSecuritySchemeHandler()`; the first handler whose `supports()` returns true wins, so a user handler overrides every built-in one for those schemes, and the last `with()` call wins between two competing handlers:
 

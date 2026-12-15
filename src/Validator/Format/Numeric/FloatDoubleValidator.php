@@ -47,7 +47,7 @@ final readonly class FloatDoubleValidator implements FormatValidatorInterface
             throw new InvalidFormatException(
                 $this->format,
                 $data,
-                'INF and NAN are not valid JSON float values per RFC 8259 §6',
+                'INF and NAN are not valid JSON float values per RFC 8259 No.6',
             );
         }
     }

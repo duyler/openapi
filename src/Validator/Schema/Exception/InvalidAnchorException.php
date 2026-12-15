@@ -13,7 +13,7 @@ final class InvalidAnchorException extends RuntimeException
     public function __construct(string $keyword, string $anchor)
     {
         parent::__construct(sprintf(
-            'Invalid %s value "%s": anchor name must match ^[A-Za-z_][-A-Za-z0-9._]*$ (JSON Schema 2020-12 core §8.2.3)',
+            'Invalid %s value "%s": anchor name must match ^[A-Za-z_][-A-Za-z0-9._]*$ (JSON Schema 2020-12 core No.8.2.3)',
             $keyword,
             $anchor,
         ));

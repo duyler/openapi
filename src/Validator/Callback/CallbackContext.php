@@ -6,7 +6,7 @@ namespace Duyler\OpenApi\Validator\Callback;
 
 /**
  * Triggering-request data for callback runtime expression evaluation. Do not log
- * this object wholesale — request headers may contain sensitive values (Authorization,
+ * this object wholesale -- request headers may contain sensitive values (Authorization,
  * cookies); do not embed it or its values into exception messages.
  */
 final readonly class CallbackContext
