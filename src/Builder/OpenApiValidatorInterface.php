@@ -93,7 +93,7 @@ interface OpenApiValidatorInterface
     public function resolveLink(string $linkName, array $responseData): ResolvedLink;
 
     /**
-     * Supports all OpenAPI 3.2 §6.19.2 runtime expressions: $url,
+     * Supports all OpenAPI 3.2 No.6.19.2 runtime expressions: $url,
      * $method, $statusCode, $request.path.{name}, $request.query.{name},
      * $request.header.{name}, $request.body[#/{pointer}], $response.body
      * [#/{pointer}], $response.header[.{name}|#/pointer], and

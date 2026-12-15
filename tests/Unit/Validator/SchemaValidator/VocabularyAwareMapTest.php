@@ -46,7 +46,7 @@ final class VocabularyAwareMapTest extends TestCase
     #[DataProvider('provideWordValidatorVocabularyUris')]
     public function word_validator_declares_exactly_its_mapped_vocabulary_uris(string $validatorClass, array $expectedUris): void
     {
-        $validator = (new ReflectionClass($validatorClass))->newInstanceWithoutConstructor();
+        $validator = new ReflectionClass($validatorClass)->newInstanceWithoutConstructor();
 
         self::assertSame($expectedUris, $validator->vocabularyUris());
     }

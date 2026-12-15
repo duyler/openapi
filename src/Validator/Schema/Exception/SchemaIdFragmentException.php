@@ -13,7 +13,7 @@ final class SchemaIdFragmentException extends RuntimeException
     public function __construct(string $uri)
     {
         parent::__construct(sprintf(
-            'Schema $id must not contain a fragment: "%s" (JSON Schema 2020-12 core §8.2.1)',
+            'Schema $id must not contain a fragment: "%s" (JSON Schema 2020-12 core No.8.2.1)',
             $uri,
         ));
     }
