@@ -15,6 +15,8 @@ php vendor/bin/phpunit tests/Unit
 make coverage
 ```
 
+The test suite must produce a clean run: zero incomplete, deprecated, risky, or warning outcomes (enforced by the `failOn*` attributes in `phpunit.xml`). Skips are limited to explicitly excluded sections of the vendored JSON-Schema-Test-Suite; a failing test must not be skipped. If the environment cannot support a full run (see [Vendored test fixtures](#vendored-test-fixtures) for the requirements), the run must fail with a stated reason instead of skipping tests silently. Exclude lists for individual tests or environments are not maintained.
+
 ## Code Style
 
 This project follows PER-CS coding standard.
