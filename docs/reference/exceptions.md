@@ -31,7 +31,7 @@ try {
 
 ## Sanitization
 
-Every validation error overrides `__toString()`: `(string) $e` returns only the message -- no file paths or stack traces -- making error messages safe to render into HTTP responses and logs. `ValidationException` itself and every other exception listed in this reference apply the same override, except `DuplicateSchemaIdException`, `InvalidAnchorException`, `SchemaIdFragmentException`, and `InvalidEncodingConfigurationException`. These four inherit PHP's standard rendering: `Exception::__toString()` returns the message followed by the full stack trace with file paths, so they are not safe to render into HTTP responses and logs without prior handling.
+Every exception listed in this reference overrides `__toString()`: `(string) $e` returns only the message -- no file paths or stack traces -- making error messages safe to render into HTTP responses and logs.
 
 Attacker-influenced values (the `InvalidFormatException` value, security scheme details, external `$ref` targets, parameter names) are stored non-public and exposed only through opt-in getters with a `bool $reveal = false` parameter; the default return is the literal string `'<redacted>'`. For example, `InvalidFormatException::value(reveal: true)` returns the raw value, and `MissingSecurityCredentialsError` exposes `schemeName(reveal: true)`, `schemeType(reveal: true)`, `location(reveal: true)`:
 

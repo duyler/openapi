@@ -8,6 +8,8 @@ use RuntimeException;
 
 final class InvalidEncodingConfigurationException extends RuntimeException
 {
+    use SanitizableExceptionTrait;
+
     public function __construct(string $message)
     {
         parent::__construct($message);

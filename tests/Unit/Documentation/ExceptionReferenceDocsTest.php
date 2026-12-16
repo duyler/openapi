@@ -50,6 +50,19 @@ final class ExceptionReferenceDocsTest extends TestCase
     public function exceptions_without_the_sanitizing_override_are_named_in_the_sanitization_paragraph(): void
     {
         $expected = self::libraryExceptionClassNamesWithoutToStringOverride();
+
+        if ([] === $expected) {
+            $matched = preg_match('/\bexcept\b/', self::sanitizationSection());
+
+            self::assertSame(
+                0,
+                $matched,
+                'The Sanitization section must not carry an "except" clause while every library exception overrides __toString().',
+            );
+
+            return;
+        }
+
         $actual = self::sanitizationParagraphExceptList();
 
         self::assertSame(

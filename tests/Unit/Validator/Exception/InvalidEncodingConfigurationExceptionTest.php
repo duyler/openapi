@@ -27,4 +27,14 @@ final class InvalidEncodingConfigurationExceptionTest extends TestCase
 
         self::assertStringContainsString('itemSchema or an array schema MUST be present', $exception->getMessage());
     }
+
+    #[Test]
+    public function to_string_returns_only_the_message(): void
+    {
+        $exception = InvalidEncodingConfigurationException::mixedModes();
+
+        self::assertSame($exception->getMessage(), (string) $exception);
+        self::assertStringNotContainsString('Stack trace:', (string) $exception);
+        self::assertStringNotContainsString('#0 ', (string) $exception);
+    }
 }
