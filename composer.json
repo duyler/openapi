@@ -52,7 +52,7 @@
     },
     "suggest": {
         "nyholm/psr7": "PSR-7 implementation used in tests; use any PSR-7 implementation in production",
-        "psr/http-server-middleware": "Required if you implement the PSR-15 middleware example from README",
+        "psr/http-server-middleware": "Required if you implement the PSR-15 middleware example from the repository docs (docs/usage/psr15-middleware.md)",
         "symfony/cache": "PSR-6 cache implementation for SchemaCache",
         "symfony/event-dispatcher": "PSR-14 event dispatcher implementation"
     },
