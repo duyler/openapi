@@ -5,3 +5,4 @@
 /*.lock  export-ignore
 /*.dist  export-ignore
 /bin     export-ignore
+/docs    export-ignore
