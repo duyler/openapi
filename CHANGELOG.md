@@ -5,23 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.12.0]
+## [1.0.0]
 
-Security hardening release: fixed audit findings S1-S6.
+First stable release: security hardening of spec parsing and validation, the YAML parser
+migration from symfony/yaml to duyler/yaml, and the declaration of the public API in the
+`Duyler\OpenApi` namespace as stable.
 
 ### Security
 
-1. CVE-2026-109413: the locked `symfony/yaml` dependency is updated to >= 8.1.6 (the composer
-   constraint `^7.0 || ^8.0` is unchanged); `composer audit --locked` runs as a blocking CI step.
-2. Untrusted YAML is pre-scanned before `Yaml::parse`: a context-free budget of
+1. CVE-2026-109413: the `symfony/yaml` dependency is removed. Spec YAML is parsed by
+   `duyler/yaml` `^1.1` behind the untrusted-input guards described in item 2, so the
+   vulnerability is closed by eliminating the dependency; `composer audit --locked` remains a
+   blocking CI step.
+2. Untrusted YAML is pre-scanned before parsing: a context-free budget of
    `MAX_FLOW_INDICATORS = 20000` flow indicators (`[`/`{` characters) per document, an inline
    flow nesting deeper than `MAX_INLINE_DEPTH = 512`, or an alias chain expansion above
    `MAX_ALIAS_EXPANSION = 1_000_000` raises `SpecTooLargeException` before parsing, at all three
    parsing points (spec load, registered documents and external file resolution). The indicator
    budget is counted state-free over the raw document and closes whole classes of scanner
    state-confusion bypasses; the expansion cap bounds the maximum alias-chain product, and total
-   alias fan-out is additionally bounded by the YAML parser's own global alias limit (128 aliases
-   per collection), so the layers cover both deep chains and wide collections.
+   alias fan-out is additionally bounded by the parser's alias budget of 128 deployments per
+   document (scalar deployments included), so the layers cover both deep chains and wide
+   collections.
 3. Confinement now covers `$dynamicRef` and `$recursiveRef`: an external target referenced through
    these keywords without a configured allowed root raises `BuilderException` at build time
    (previously the build succeeded silently and resolution happened at runtime).
@@ -35,8 +40,8 @@ Security hardening release: fixed audit findings S1-S6.
    possessive PCRE passes (linear instead of per-character validation of literals and dot-separated
    variable names, byte mode without UTF-8 matching overhead); an expression longer than 8192 bytes
    or a literal longer than 8192 bytes raises `InvalidFormatException`.
-7. `patternProperties` backtracking exhaustion raises `InvalidPatternException` — the same contract
-   as the `pattern` keyword — instead of leaking `PregRuntimeException`.
+7. `patternProperties` backtracking exhaustion raises `InvalidPatternException` -- the same contract
+   as the `pattern` keyword -- instead of leaking `PregRuntimeException`.
 
 ### Breaking Changes
 
@@ -45,8 +50,9 @@ Security hardening release: fixed audit findings S1-S6.
    Migrate with `withExternalRefAllowedRoot(...)`, register the referenced document via
    `withDocument(...)`, or inject a custom resolver with `withExternalRefResolver()`.
 2. The builtin file fallback without an allowed root raises `ExternalRefSecurityException` instead
-   of reading the file (migration as in item 1). With a root configured, missing files now raise
-   `External ref path resolution failed` instead of `External ref file not found`.
+   of reading the file (migration as in item 1): in 0.11.0 the fallback read the file, and a
+   missing file raised `External ref file not found`, so existing and missing files were
+   distinguishable. With a root configured, the failure messages are unchanged.
 3. Enum and `const` masking for external documents is enabled by default. Opt out with
    `OpenApiValidatorBuilder::withUnmaskedExternalEnumValues()`.
 4. Registered YAML documents are parsed under the untrusted-YAML guards: registering a
@@ -62,12 +68,79 @@ Security hardening release: fixed audit findings S1-S6.
    `PregRuntimeException`.
 7. The version bump invalidates every cached document and confinement verdict (the cache
    fingerprint includes the package version): entries cached by 0.11.0 miss once after the upgrade
-   and are rebuilt — a one-time warm-up with no user action, and a stale `Clean` verdict computed
+   and are rebuilt -- a one-time warm-up with no user action, and a stale `Clean` verdict computed
    by 0.11.0 can no longer suppress the new `$dynamicRef`/`$recursiveRef` detection.
+8. YAML parsing moved from `symfony/yaml` to `duyler/yaml`: public parse failures surface as
+   `Duyler\Yaml\Exception\*` (for example `MultipleDocumentsException` for multi-document input,
+   `DuplicateKeyException` for duplicate mapping keys and `UnsupportedTagException` for custom
+   tags) instead of `Symfony\Component\Yaml\Exception\ParseException`, with parse limits of
+   `maxDepth: 128` and `maxAliases: 128` at every parsing point.
+9. YAML behavior changes under the new parser: multi-line quoted scalars (`a: "x\ny"`) are
+   rejected with `UnsupportedFeatureException` -- move such values to block scalars (`|`), which
+   the parser accepts; an underscored integer like `1_000` parses as the string `'1_000'` per the
+   YAML 1.2.2 core schema instead of the integer `1000`; a document with more than 128 alias
+   deployments is rejected, and scalar-only deployments count towards that budget now (previously
+   only collection aliases were counted).
+10. Platform: `ext-bcmath`, `ext-ctype`, `ext-intl`, `ext-libxml`, `ext-mbstring` and
+    `ext-simplexml` are hard requirements, and both extension fallback modes are removed:
+    internationalized hostname validation always uses ICU, and `multipleOf` decimal checks always
+    run on bcmath (the pure-PHP decimal fallback is removed; in environments with bcmath the
+    behavior is unchanged).
+11. `(string)` on the four build/configuration exceptions `DuplicateSchemaIdException`,
+    `SchemaIdFragmentException`, `InvalidAnchorException` and
+    `InvalidEncodingConfigurationException` returns only the message -- no stack trace and no
+    absolute filesystem paths (previously the standard `Exception::__toString()` applied).
+    `getMessage()`, `getTrace()`, `getTraceAsString()`, `getPrevious()` and the constructors are
+    unchanged.
+12. The 1024-byte cap of the `pattern` keyword family is counted over the pattern as written
+    instead of its delimiter-wrapped form: raw patterns of 1022 to 1024 bytes, previously rejected
+    because wrapping pushed them over the limit, are now accepted, and the pattern keys of
+    `patternProperties`, `unevaluatedProperties` and `additionalProperties` are subject to the
+    same limit (the latter two previously uncapped).
+
+### Added
+
+- Validation honors the `$vocabulary` map of the resolved metaschema: a vocabulary the metaschema
+  recognizes stays active even when declared with the value `false` (an optional vocabulary), while
+  a vocabulary absent from the map disables its keyword validators. The effective dialect is
+  resolved per schema resource: the canonical 2020-12 metaschema and the OAS 3.1 dialect enable
+  the full keyword set, schemas resolved against the historic draft 2019-09 metaschema treat
+  `prefixItems` as an unknown keyword, and a metaschema registered as a document drives validation
+  by its own `$vocabulary`. A schema merged through `$ref` follows the dialect of the resolved
+  target.
+
+### Changed
+
+- Every package exception renders safely through `(string)`: logging and HTTP error output no
+  longer disclose stack traces from any exception class of the package. The four
+  build/configuration classes listed in Breaking Changes 11 previously inherited the standard
+  `Exception::__toString()`; see there for the exact contract.
+- `format: regex` rejects patterns longer than 1024 bytes before compilation -- the same limit as
+  the `pattern` keyword family.
+- Three exception messages cite specification sections with `No.` in place of the Unicode section
+  sign (U+00A7): `SchemaIdFragmentException`, `InvalidAnchorException` and the INF/NAN message of
+  the `float`/`double` format validator. Callers matching these messages verbatim must adjust.
+
+### Fixed
+
+- `format: regex` no longer rejects valid patterns containing `~`: the delimiter wrapper now
+  selects a delimiter that does not occur in the pattern instead of always using `~`.
+
+### Documented
+
+- The detailed documentation moved into a `docs/` tree of 24 files in four tiers (usage,
+  advanced, reference and guides plus an index); the README is a 64-line overview linking into
+  it. `/docs` is excluded from distribution archives, the PSR-15 middleware guide is referenced
+  from the composer `suggest` section, and the exception reference covers every concrete exception
+  class of the package together with the unconditional `(string)` sanitization rule.
+- The PCRE/ECMA-262 engine boundary is the documented contract: `pattern` and `format: regex` are
+  evaluated in the PCRE dialect; ECMA-262 conformance is not provided in any configuration.
 
 ## [0.11.0]
 
-Canonical-correctness release: audit findings B1, M1-M6, m2, m3, m4 and m8.
+Canonical-correctness release: parameter `explode` defaults, `content`/`schema` exclusivity,
+`readOnly` in request validation, discriminator hint semantics in OpenAPI 3.2, and build-time
+`$id`/anchor diagnostics.
 
 ### Breaking Changes
 
