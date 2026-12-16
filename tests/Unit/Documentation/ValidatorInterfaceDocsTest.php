@@ -6,7 +6,6 @@ namespace Duyler\OpenApi\Test\Unit\Documentation;
 
 use Duyler\OpenApi\Builder\OpenApiValidatorInterface;
 use Duyler\OpenApi\Test\Support\DocumentationLocator;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -25,7 +24,6 @@ use function trim;
 /**
  * @internal
  */
-#[CoversClass(OpenApiValidatorInterface::class)]
 final class ValidatorInterfaceDocsTest extends TestCase
 {
     #[Test]
